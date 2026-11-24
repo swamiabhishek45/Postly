@@ -1,36 +1,157 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LinkedIn Content Studio
 
-## Getting Started
+An AI writing studio that turns real experiences (meetups, hackathons, conferences, launches, learnings) into authentic LinkedIn posts. You describe what happened; it writes three genuinely different variations in your voice. You edit and preview them, save them as drafts, and publish to LinkedIn after an explicit confirmation.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · shadcn/ui · React Hook Form + Zod · Vercel AI SDK 7 + OpenAI (structured outputs) · Supabase (Postgres, Auth, RLS) · LinkedIn OAuth 2.0 + Posts API.
+
+---
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local   # fill in what you have (see below)
+pnpm dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Every integration is optional in development, and the app is explicit about what is missing:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Configured              | What you get                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Nothing                 | **Local mode.** Full UI, drafts and settings saved in this browser. Generate is disabled with a setup message.        |
+| `OPENAI_API_KEY`        | Real AI generation and editing actions.                                                                               |
+| Supabase keys           | Sign-in, drafts synced to Postgres, history and settings per user.                                                    |
+| LinkedIn keys           | Real OAuth connection and publishing. Without them, publishing is a **clearly labelled simulation** that posts nothing and is recorded as "Simulated" in history. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The dashboard's **Finish setting up** card and **Settings → Integrations** show the current state. They report only which variable names are missing, never their values.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Command          | Purpose                                     |
+| ---------------- | ------------------------------------------- |
+| `pnpm dev`       | Development server                          |
+| `pnpm build`     | Production build (includes type checking)   |
+| `pnpm start`     | Serve the production build                  |
+| `pnpm lint`      | ESLint                                      |
+| `pnpm typecheck` | Generate route types and run `tsc`          |
+| `pnpm test`      | Unit tests (Vitest)                         |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Setup
 
-## Deploy on Vercel
+### 1. OpenAI
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Create an API key at platform.openai.com.
+2. Set `OPENAI_API_KEY`. Optionally set `OPENAI_MODEL` (default `gpt-5.4-mini`); the model must support structured outputs.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 2. Supabase
+
+1. Create a project at supabase.com.
+2. In **Project Settings → API keys**, copy the URL, the publishable key and the secret key into:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` also works)
+   - `SUPABASE_SECRET_KEY` (the legacy `SUPABASE_SERVICE_ROLE_KEY` also works). **Server only.**
+3. Apply the schema: run `supabase/migrations/0001_init.sql` in the SQL editor, or use `supabase db push`.
+4. In **Authentication → URL Configuration**, add `http://localhost:3000/auth/callback` (and your production URL) to the redirect URLs, so email confirmation and magic links work.
+
+### 3. LinkedIn
+
+1. Create an app at <https://developer.linkedin.com/> (it must be linked to a LinkedIn Page).
+2. Under **Products**, add:
+   - **Sign In with LinkedIn using OpenID Connect**, which provides the `openid`, `profile` and `email` scopes.
+   - **Share on LinkedIn**, which provides `w_member_social`.
+3. Under **Auth → Authorized redirect URLs**, add `http://localhost:3000/api/auth/linkedin/callback` (and your production equivalent).
+4. Set `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` and `LINKEDIN_REDIRECT_URI`. The redirect URI must match step 3 exactly.
+5. Set `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`). It encrypts access tokens at rest. Changing it disconnects existing accounts.
+6. Optional: `LINKEDIN_API_VERSION` (default `202610`). LinkedIn supports each monthly version for about a year. If publishing fails with a version error, set this to a current `YYYYMM` from LinkedIn's versioning page.
+
+> LinkedIn product access is granted in the Developer Portal, not by this app. If the scopes aren't approved, the OAuth screen or the publish call will fail, and the app shows LinkedIn's reason.
+
+---
+
+## How it works
+
+### Generation
+
+`POST /api/generate` validates the form with the same Zod schema the client uses, then calls OpenAI through the AI SDK's `generateText` with `Output.object(...)`. The output schema has three named variations (`professional`, `storytelling`, `casual`) plus a one-sentence central message. Each variation returns a title, hook, post and hashtags.
+
+Authenticity is enforced in three layers:
+
+1. **Prompt** (`src/lib/ai/prompts.ts`). The user's input becomes a delimited fact sheet with empty fields omitted, so the model is never nudged to fill gaps. The rules forbid invented experiences, quotes, people, numbers or achievements, exaggerated contributions, generic openers and em dashes. Profile URLs are never sent to the model.
+2. **Post-processing** (`src/lib/content/text.ts`). Em dashes are removed, emojis are stripped when disabled, stray hashtags are moved out of the body, and hashtags are normalised. Character counts are computed server-side rather than trusted from the model.
+3. **Editor checks** (`src/lib/content/quality.ts`). These flag over-limit posts, em dashes, cliché openers, the user's avoided phrases, and emoji or hashtag overload.
+
+`POST /api/refine` runs the eight editing actions ("Make it shorter", "Improve the opening hook", and so on) under the same no-new-facts rules. Each AI change can be undone and redone.
+
+### Storage modes
+
+The client talks to one `DataStore` interface (`src/lib/store`):
+
+- **Supabase mode:** route handlers plus Postgres, with Row Level Security on `users`, `drafts` and `published_posts`.
+- **Local mode:** `localStorage`, used only when Supabase isn't configured. The UI labels this mode everywhere it matters.
+
+Generated variations are saved as a draft automatically, so AI output is never lost.
+
+### LinkedIn
+
+- **OAuth** (`/api/auth/linkedin` → LinkedIn → `/api/auth/linkedin/callback`). A random `state` is kept in an encrypted, httpOnly, path-scoped, 10-minute cookie and verified on return. `returnTo` only accepts same-origin relative paths.
+- **Tokens:** AES-256-GCM encrypted. In Supabase mode they're stored in `linkedin_accounts`, which has RLS enabled, no policies, and table privileges revoked from `anon` and `authenticated`, so only the server's secret key can read it. In local mode they're kept in an encrypted httpOnly cookie. Tokens are never sent to the browser.
+- **Publishing:** `POST /api/publish` requires `confirmed: true`, which comes from the checkbox in the publish dialog. It calls `POST https://api.linkedin.com/rest/posts` with `LinkedIn-Version` and `X-Restli-Protocol-Version: 2.0.0`. Text is converted to LinkedIn's "little text" format: reserved characters are escaped and hashtags become `{hashtag|\#|tag}`, which stops posts being silently truncated. Expired or revoked tokens (401) disconnect the account and prompt a reconnect. Permission (403), duplicate-content, rate-limit and version errors each get a specific message. Failed attempts are recorded in history.
+- **Simulation:** only when LinkedIn env vars are missing, and only when explicitly requested. The server refuses to simulate once LinkedIn is configured.
+
+### Images
+
+Photos are resized in the browser (longest edge 1600px, JPEG) and saved with the draft for the preview. They are **not** attached to LinkedIn posts, because that requires LinkedIn's separate Images API upload flow; the publish dialog says so. That flow is the natural next step (see below).
+
+### Mentions
+
+Names are written as plain text. Clickable LinkedIn mentions need member URNs and API support, so the app doesn't pretend. Profile URLs are kept with the draft for tagging manually after publishing.
+
+---
+
+## Project structure
+
+```
+src/
+  app/
+    (app)/            dashboard, create, drafts, published, templates, settings
+    api/              generate, refine, drafts, published, settings, publish,
+                      linkedin/status, auth/linkedin (+ callback, disconnect)
+    auth/             Supabase email callback, sign-out
+    login/
+  components/
+    create/           create studio (orchestrates form → generate → edit → publish)
+    forms/            post form, tag/list inputs, date picker, image uploader
+    editor/           variation tabs, editor, AI actions
+    preview/          LinkedIn-style preview
+    linkedin/         publish dialog
+    dashboard/ drafts/ published/ settings/ templates/ layout/ shared/ ui/
+  hooks/              variations (undo/redo reducer), resources, clipboard, OAuth result
+  lib/
+    ai/               prompts, schemas, engine (OpenAI + error mapping)
+    linkedin/         OAuth client, Posts API, commentary escaping, token store
+    supabase/         server/browser clients, session proxy
+    content/          text sanitising, quality checks
+    data/ store/      Supabase repository, client DataStore (remote/local)
+    validations/      Zod schemas shared by client and server
+  proxy.ts            session refresh + auth redirects (Next 16 "proxy")
+supabase/migrations/  schema + RLS
+tests/                Vitest unit tests
+```
+
+## Deployment (Vercel)
+
+1. Push to GitHub and import the repository in Vercel.
+2. Add every variable from `.env.example` in **Project → Settings → Environment Variables**. Set `LINKEDIN_REDIRECT_URI` to `https://<your-domain>/api/auth/linkedin/callback`.
+3. Add the production callback URLs in both the LinkedIn app and Supabase Auth.
+4. Deploy. Generation routes set `maxDuration` (120s for generate, 60s for refine).
+
+Note: the built-in rate limiter is in-memory per server instance. For strict quotas across instances, back it with Redis or Upstash.
+
+## Next steps
+
+- LinkedIn image publishing via the Images API (`initializeUpload` → PUT → reference the image URN in the post).
+- Move draft images from Postgres to Supabase Storage.
+- Streaming generation (`streamText` + partial output) so variations appear as they're written.
+- Shared rate limiting (Upstash) and error monitoring.

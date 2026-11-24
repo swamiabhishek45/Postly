@@ -1,0 +1,701 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useForm, type FieldErrors } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft, Check, CircleAlert, Loader2, Monitor, RefreshCw, Save, Send, Smartphone, Sparkles, X } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useApp } from "@/components/providers/app-provider";
+import { FORM_SECTIONS, PostForm } from "@/components/forms/post-form";
+import { VariationTabs } from "@/components/editor/variation-tabs";
+import { PostEditor } from "@/components/editor/post-editor";
+import { AIActions } from "@/components/editor/ai-actions";
+import { LinkedInPreview } from "@/components/preview/linkedin-preview";
+import { PublishDialog } from "@/components/linkedin/publish-dialog";
+import { TemplateIcon } from "@/components/templates/template-icon";
+import { useVariations } from "@/hooks/use-variations";
+import { useOAuthResult } from "@/hooks/use-oauth-result";
+import { apiFetch, errorMessage } from "@/lib/api/client";
+import { REFINE_ACTIONS, type RefineAction } from "@/lib/ai/prompts";
+import { draftTitle } from "@/lib/data/defaults";
+import { getTemplate, TEMPLATES, type PostTemplate } from "@/lib/templates";
+import { emptyPostForm, postFormSchema, type PostFormValues, type WritingStyle } from "@/lib/validations/post-form";
+import type { DraftInput, DraftStatus, EventImage, GenerationResult, PostVariation, VariationKey } from "@/types";
+
+type View = "details" | "write";
+
+function preferredVariation(style: WritingStyle): VariationKey {
+  if (style === "storytelling") return "storytelling";
+  if (style === "casual" || style === "friendly" || style === "excited") return "casual";
+  return "professional";
+}
+
+/** Dot-path of the first field with an error, in form order. */
+function firstErrorPath(errors: FieldErrors, prefix = ""): string | null {
+  for (const [key, value] of Object.entries(errors)) {
+    if (!value) continue;
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (typeof (value as { message?: unknown }).message === "string" && (value as { ref?: unknown }).ref) return path;
+    if (typeof value === "object") {
+      const nested = firstErrorPath(value as FieldErrors, path);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
+export function CreateStudio() {
+  const { store, settings, settingsLoaded, config, linkedin } = useApp();
+  const router = useRouter();
+  const params = useSearchParams();
+  const draftParam = params.get("draft");
+  const templateParam = params.get("template");
+  const oauthResult = useOAuthResult();
+
+  const form = useForm<PostFormValues>({
+    resolver: zodResolver(postFormSchema),
+    defaultValues: emptyPostForm(),
+    mode: "onTouched",
+  });
+  const variations = useVariations();
+
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [view, setView] = useState<View>("details");
+  const [template, setTemplate] = useState<PostTemplate | undefined>(undefined);
+  const [images, setImages] = useState<EventImage[]>([]);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [draftStatus, setDraftStatus] = useState<DraftStatus>("draft");
+  const [centralMessage, setCentralMessage] = useState("");
+  const [generatedAt, setGeneratedAt] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
+  const [refining, setRefining] = useState<RefineAction | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+
+  const loadedKey = useRef<string | null>(null);
+  const suppressDirty = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const openPublishAfterLoad = useRef(false);
+
+  const resetForm = useCallback(
+    (values: PostFormValues) => {
+      suppressDirty.current = true;
+      form.reset(values);
+      setTimeout(() => {
+        suppressDirty.current = false;
+      }, 0);
+    },
+    [form],
+  );
+
+  // Any form edit marks the workspace as unsaved.
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      if (!suppressDirty.current) setDirty(true);
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
+
+  // Load a draft or initialise a new post (once settings are known, so defaults apply).
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    const key = `${draftParam}|${templateParam}`;
+    if (loadedKey.current === key) return;
+    loadedKey.current = key;
+    abortRef.current?.abort();
+
+    if (draftParam) {
+      setLoadState("loading");
+      store
+        .getDraft(draftParam)
+        .then((draft) => {
+          resetForm(draft.formData);
+          setImages(draft.images);
+          setDraftId(draft.id);
+          setDraftStatus(draft.status);
+          setCentralMessage(draft.centralMessage);
+          setGeneratedAt(draft.generatedAt);
+          variations.load(draft.generatedVariations, draft.selectedVariation ?? "professional");
+          setView(draft.generatedVariations.length ? "write" : "details");
+          setGenerateError(null);
+          setDirty(false);
+          setLoadState("ready");
+          if (params.get("publish") === "1") openPublishAfterLoad.current = true;
+        })
+        .catch((error) => {
+          setLoadError(errorMessage(error));
+          setLoadState("error");
+        });
+      return;
+    }
+
+    const { avoidPhrases: _avoid, ...defaults } = settings.defaults;
+    const values = emptyPostForm(defaults);
+    const chosen = getTemplate(templateParam);
+    if (chosen) {
+      values.event.type = chosen.eventType;
+      values.preferences = { ...values.preferences, ...chosen.preferences };
+      values.experience.instructions = chosen.instructions;
+    }
+    resetForm(values);
+    setTemplate(chosen);
+    setImages([]);
+    setDraftId(null);
+    setDraftStatus("draft");
+    setCentralMessage("");
+    setGeneratedAt(null);
+    variations.load([], "professional");
+    setView("details");
+    setGenerateError(null);
+    setDirty(false);
+    setLoadState("ready");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsLoaded, draftParam, templateParam]);
+
+  // Returning from LinkedIn OAuth with ?publish=1 reopens the publish dialog.
+  useEffect(() => {
+    if (loadState === "ready" && openPublishAfterLoad.current && oauthResult === "connected") {
+      openPublishAfterLoad.current = false;
+      setPublishOpen(true);
+    }
+  }, [loadState, oauthResult]);
+
+  // Warn before leaving with unsaved work.
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const save = useCallback(
+    async (
+      options: {
+        silent?: boolean;
+        variations?: PostVariation[];
+        selected?: VariationKey;
+        centralMessage?: string;
+        generatedAt?: string | null;
+      } = {},
+    ): Promise<string> => {
+      const values = form.getValues();
+      const list = options.variations ?? variations.variations;
+      const selected = options.selected ?? variations.selected;
+      const payload: DraftInput = {
+        title: draftTitle(values.event.name),
+        eventName: values.event.name.trim(),
+        formData: values,
+        generatedVariations: list,
+        centralMessage: options.centralMessage ?? centralMessage,
+        selectedVariation: list.length ? selected : null,
+        finalContent: list.find((v) => v.key === selected)?.content ?? "",
+        images,
+        generatedAt: options.generatedAt !== undefined ? options.generatedAt : generatedAt,
+      };
+      setSaving(true);
+      try {
+        const saved = draftId ? await store.updateDraft(draftId, payload) : await store.createDraft(payload);
+        if (!draftId) {
+          setDraftId(saved.id);
+          loadedKey.current = `${saved.id}|null`;
+          router.replace(`/create?draft=${saved.id}`, { scroll: false });
+        }
+        setDraftStatus(saved.status);
+        setDirty(false);
+        if (!options.silent) toast.success("Draft saved");
+        return saved.id;
+      } catch (error) {
+        toast.error(errorMessage(error, "Couldn't save your draft."));
+        throw error;
+      } finally {
+        setSaving(false);
+      }
+    },
+    [form, variations.variations, variations.selected, centralMessage, images, generatedAt, draftId, store, router],
+  );
+
+  const onInvalid = (errors: FieldErrors<PostFormValues>) => {
+    setView("details");
+    toast.error("A few fields need attention before generating.");
+    const path = firstErrorPath(errors);
+    if (path) setTimeout(() => form.setFocus(path as Parameters<typeof form.setFocus>[0]), 50);
+  };
+
+  const generate = form.handleSubmit(async (values) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setGenerating(true);
+    setGenerateError(null);
+    setView("write");
+    try {
+      const result = await apiFetch<GenerationResult>("/api/generate", {
+        method: "POST",
+        json: { form: values, avoidPhrases: settings.defaults.avoidPhrases },
+        signal: controller.signal,
+      });
+      const preferred = preferredVariation(values.preferences.style);
+      variations.load(result.variations, preferred);
+      setCentralMessage(result.centralMessage);
+      setGeneratedAt(result.generatedAt);
+      toast.success("Three variations ready");
+      // Never lose AI output: save it straight away.
+      await save({
+        silent: true,
+        variations: result.variations,
+        selected: preferred,
+        centralMessage: result.centralMessage,
+        generatedAt: result.generatedAt,
+      }).catch(() => setDirty(true));
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setGenerateError(errorMessage(error));
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setGenerating(false);
+      }
+    }
+  }, onInvalid);
+
+  const cancelGeneration = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setGenerating(false);
+    if (!variations.variations.length) setView("details");
+  };
+
+  const requestGenerate = () => {
+    if (variations.variations.some((v) => v.content !== v.original)) setConfirmRegenerate(true);
+    else void generate();
+  };
+
+  const refine = async (action: RefineAction) => {
+    const current = variations.current;
+    if (!current) return;
+    const key = current.key;
+    const prefs = form.getValues("preferences");
+    setRefining(action);
+    try {
+      const { content } = await apiFetch<{ content: string }>("/api/refine", {
+        method: "POST",
+        json: {
+          action,
+          content: current.content,
+          emojis: prefs.emojis,
+          hashtags: prefs.hashtags,
+          avoidPhrases: settings.defaults.avoidPhrases,
+        },
+      });
+      variations.apply(key, content);
+      setDirty(true);
+      toast.success(REFINE_ACTIONS[action].label, {
+        action: { label: "Undo", onClick: () => variations.undo(key) },
+      });
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setRefining(null);
+    }
+  };
+
+  const applyTemplate = (next: PostTemplate) => {
+    form.setValue("event.type", next.eventType, { shouldDirty: true });
+    for (const [field, value] of Object.entries(next.preferences)) {
+      form.setValue(`preferences.${field as keyof PostFormValues["preferences"]}`, value as never, { shouldDirty: true });
+    }
+    if (!form.getValues("experience.instructions").trim()) {
+      form.setValue("experience.instructions", next.instructions, { shouldDirty: true });
+    }
+    setTemplate(next);
+    toast.success(`${next.name} template applied`, { description: "Event type, preferences and prompts were updated." });
+  };
+
+  if (loadState === "loading") {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-10 sm:px-6 lg:px-10">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (loadState === "error") {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-24 text-center">
+        <CircleAlert className="size-8 text-muted-foreground" />
+        <h1 className="text-lg font-semibold">Couldn&apos;t open this draft</h1>
+        <p className="text-sm text-muted-foreground">{loadError}</p>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => router.push("/drafts")}>
+            Back to drafts
+          </Button>
+          <Button onClick={() => router.push("/create")}>Start a new post</Button>
+        </div>
+      </div>
+    );
+  }
+
+  const eventName = form.watch("event.name");
+  const current = variations.current;
+  const hasVariations = variations.variations.length > 0;
+  const previewName = settings.displayName || linkedin?.profile?.name || "";
+  const previewAvatar = settings.avatarUrl || linkedin?.profile?.picture || null;
+
+  return (
+    <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col lg:min-h-dvh">
+      {/* Header */}
+      <div className="sticky top-14 z-20 border-b bg-background/90 backdrop-blur lg:top-0">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-10">
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+            <h1 className="truncate text-base font-semibold">{eventName.trim() || "New post"}</h1>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+              {saving ? (
+                <>
+                  <Loader2 className="size-3 animate-spin" /> Saving…
+                </>
+              ) : dirty ? (
+                "Unsaved changes"
+              ) : draftId ? (
+                <>
+                  <Check className="size-3" /> {draftStatus === "published" ? "Published · saved" : "Saved"}
+                  {config.storage === "local" ? " in this browser" : ""}
+                </>
+              ) : (
+                "Not saved yet"
+              )}
+            </p>
+          </div>
+
+          <div role="tablist" aria-label="Workspace view" className="flex rounded-lg border bg-muted/50 p-0.5">
+            {(["details", "write"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                disabled={key === "write" && !hasVariations && !generating && !generateError}
+                onClick={() => setView(key)}
+                className={cn(
+                  "h-7 rounded-md px-3 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                  view === key ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {key === "details" ? "1. Details" : "2. Write"}
+              </button>
+            ))}
+          </div>
+
+          <div className="ml-auto flex items-center gap-2">
+            <Button variant="outline" onClick={() => save().catch(() => undefined)} disabled={saving || generating}>
+              {saving ? <Loader2 className="animate-spin" /> : <Save />}
+              <span className="hidden sm:inline">Save draft</span>
+            </Button>
+            {view === "write" && hasVariations ? (
+              <Button onClick={() => setPublishOpen(true)} disabled={generating || !current?.content.trim()}>
+                <Send />
+                Publish
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {view === "details" ? (
+        <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-32 sm:px-6 lg:px-10">
+          <div className="grid gap-8 xl:grid-cols-[160px_minmax(0,1fr)]">
+            <nav aria-label="Form sections" className="hidden xl:block">
+              <ol className="sticky top-24 space-y-0.5 text-[13px]">
+                {FORM_SECTIONS.map((section, index) => (
+                  <li key={section.id}>
+                    <a
+                      href={`#${section.id}`}
+                      className="flex h-7 items-center gap-2 rounded-md px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <span className="text-[11px] font-medium tabular-nums">{String.fromCharCode(65 + index)}</span>
+                      {section.label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+
+            <div className="mx-auto w-full max-w-3xl">
+              {!draftId ? (
+                <div className="mb-5">
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">Start from a template</p>
+                  <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+                    {TEMPLATES.map((t) => (
+                      <button
+                        key={t.slug}
+                        type="button"
+                        onClick={() => applyTemplate(t)}
+                        aria-pressed={template?.slug === t.slug}
+                        className={cn(
+                          "flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors",
+                          template?.slug === t.slug
+                            ? "border-brand/40 bg-brand-soft text-foreground"
+                            : "bg-background text-foreground/75 hover:border-foreground/25 hover:text-foreground",
+                        )}
+                      >
+                        <TemplateIcon icon={t.icon} className="size-3.5" />
+                        {t.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {!config.ai.configured ? (
+                <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm">
+                  <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+                  <p>
+                    AI generation isn&apos;t configured. Add <code className="font-mono text-xs">OPENAI_API_KEY</code> to{" "}
+                    <code className="font-mono text-xs">.env.local</code> and restart the server. You can still fill in and save drafts.
+                  </p>
+                </div>
+              ) : null}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  requestGenerate();
+                }}
+                noValidate
+              >
+                <PostForm
+                  form={form}
+                  images={images}
+                  onImagesChange={(next) => {
+                    setImages(next);
+                    setDirty(true);
+                  }}
+                  template={template}
+                />
+              </form>
+            </div>
+          </div>
+
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/90 backdrop-blur lg:left-60">
+            <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+              <p className="hidden text-xs text-muted-foreground sm:block">
+                {hasVariations ? "Regenerating replaces the current variations." : "Generates three distinct variations from your details."}
+              </p>
+              <div className="flex flex-1 justify-end gap-2 sm:flex-none">
+                {hasVariations ? (
+                  <Button variant="outline" onClick={() => setView("write")}>
+                    Back to editor
+                  </Button>
+                ) : null}
+                <Button onClick={requestGenerate} disabled={generating || !config.ai.configured} size="lg" className="px-4">
+                  {generating ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                  {generating ? "Generating…" : hasVariations ? "Regenerate posts" : "Generate posts"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-10">
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+            <div className="flex min-w-0 flex-col gap-4">
+              {generating ? (
+                <div className="flex flex-col gap-4" aria-busy="true" aria-live="polite">
+                  <div className="flex items-center justify-between rounded-xl border bg-card px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <Loader2 className="size-4 animate-spin text-brand" />
+                      <div>
+                        <p className="text-sm font-medium">Writing three variations…</p>
+                        <p className="text-xs text-muted-foreground">This usually takes 10 to 30 seconds.</p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={cancelGeneration}>
+                      <X /> Cancel
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[0, 1, 2].map((i) => (
+                      <Skeleton key={i} className="h-14 rounded-lg" />
+                    ))}
+                  </div>
+                  <Skeleton className="h-[380px] rounded-xl" />
+                </div>
+              ) : generateError && !hasVariations ? (
+                <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-14 text-center">
+                  <CircleAlert className="size-7 text-destructive" />
+                  <div>
+                    <p className="font-medium">Generation failed</p>
+                    <p className="mt-1 max-w-md text-sm text-muted-foreground">{generateError}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => setView("details")}>
+                      <ArrowLeft /> Edit details
+                    </Button>
+                    <Button onClick={() => void generate()}>
+                      <RefreshCw /> Try again
+                    </Button>
+                  </div>
+                </div>
+              ) : current ? (
+                <>
+                  {generateError ? (
+                    <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      <span>{generateError}</span>
+                      <Button variant="ghost" size="icon-xs" onClick={() => setGenerateError(null)} aria-label="Dismiss">
+                        <X />
+                      </Button>
+                    </div>
+                  ) : null}
+
+                  {centralMessage ? (
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-medium text-foreground">Central story:</span> {centralMessage}
+                    </p>
+                  ) : null}
+
+                  <VariationTabs variations={variations.variations} selected={variations.selected} onSelect={variations.select} />
+
+                  <PostEditor
+                    variation={current}
+                    content={current.content}
+                    onType={(content) => {
+                      variations.type(current.key, content);
+                      setDirty(true);
+                    }}
+                    onApply={(content) => {
+                      variations.apply(current.key, content);
+                      setDirty(true);
+                    }}
+                    canUndo={variations.canUndo}
+                    canRedo={variations.canRedo}
+                    onUndo={() => {
+                      variations.undo(current.key);
+                      setDirty(true);
+                    }}
+                    onRedo={() => {
+                      variations.redo(current.key);
+                      setDirty(true);
+                    }}
+                    busy={refining !== null}
+                    avoidPhrases={settings.defaults.avoidPhrases}
+                  />
+
+                  <AIActions running={refining} onRun={refine} disabled={!config.ai.configured || current.content.trim().length < 20} />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button variant="ghost" onClick={() => setView("details")}>
+                      <ArrowLeft /> Edit details
+                    </Button>
+                    <Button variant="outline" onClick={requestGenerate} disabled={!config.ai.configured || refining !== null}>
+                      <RefreshCw /> Regenerate all
+                    </Button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+
+            <aside aria-label="Preview" className="min-w-0">
+              <div className="sticky top-24 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[13px] font-medium">LinkedIn preview</h2>
+                  <div role="group" aria-label="Preview size" className="flex rounded-lg border bg-muted/50 p-0.5">
+                    {(
+                      [
+                        ["desktop", Monitor],
+                        ["mobile", Smartphone],
+                      ] as const
+                    ).map(([key, Icon]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={device === key}
+                        aria-label={`${key} preview`}
+                        onClick={() => setDevice(key)}
+                        className={cn(
+                          "flex size-7 items-center justify-center rounded-md transition-colors",
+                          device === key ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <Icon className="size-3.5" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-[#f4f2ee] p-3 sm:p-5">
+                  <LinkedInPreview
+                    content={current?.content ?? ""}
+                    name={previewName}
+                    headline={settings.headline}
+                    avatarUrl={previewAvatar}
+                    images={images}
+                    device={device}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Visual preview only. Set your name, headline and photo in Settings.
+                </p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      )}
+
+      <AlertDialog open={confirmRegenerate} onOpenChange={setConfirmRegenerate}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace your edited variations?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Regenerating writes three new variations and discards your edits to the current ones. Copy anything you want to keep first.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmRegenerate(false);
+                void generate();
+              }}
+            >
+              Regenerate
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <PublishDialog
+        open={publishOpen}
+        onOpenChange={setPublishOpen}
+        content={current?.content ?? ""}
+        imageCount={images.length}
+        ensureSaved={async () => (dirty || !draftId ? await save({ silent: true }) : draftId)}
+        onPublished={(post) => {
+          if (post.status === "published") setDraftStatus("published");
+        }}
+      />
+    </div>
+  );
+}

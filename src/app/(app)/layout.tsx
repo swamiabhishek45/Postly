@@ -1,0 +1,25 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { AppShell } from "@/components/layout/app-shell";
+import { AppShellSkeleton } from "@/components/layout/app-shell-skeleton";
+import { AppProvider } from "@/components/providers/app-provider";
+import { getAppConfig } from "@/lib/app-config";
+
+/** Reads server configuration and the session at request time, never at build time. */
+async function ConfiguredApp({ children }: { children: React.ReactNode }) {
+  await connection();
+  const config = await getAppConfig();
+  return (
+    <AppProvider config={config}>
+      <AppShell>{children}</AppShell>
+    </AppProvider>
+  );
+}
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<AppShellSkeleton />}>
+      <ConfiguredApp>{children}</ConfiguredApp>
+    </Suspense>
+  );
+}

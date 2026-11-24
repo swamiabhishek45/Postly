@@ -1,0 +1,254 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AlertCircle, CheckCircle2, ExternalLink, FlaskConical, ImageOff, Link2, Loader2, Send } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useApp } from "@/components/providers/app-provider";
+import { apiFetch, errorMessage } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import { countCharacters, LINKEDIN_POST_LIMIT } from "@/lib/content/text";
+import { cn } from "@/lib/utils";
+import type { PublishedPost } from "@/types";
+
+type Phase =
+  | { kind: "review" }
+  | { kind: "publishing" }
+  | { kind: "done"; post: PublishedPost }
+  | { kind: "error"; message: string; code: string };
+
+interface PublishDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  content: string;
+  imageCount: number;
+  /** Saves the current work and returns the draft id (so OAuth redirects lose nothing). */
+  ensureSaved: () => Promise<string | null>;
+  onPublished: (post: PublishedPost) => void;
+}
+
+export function PublishDialog({ open, onOpenChange, ...props }: PublishDialogProps) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
+      <DialogContent className="sm:max-w-lg">
+        {/* Content unmounts when closed, so each open starts from a fresh review state. */}
+        <PublishBody {...props} onClose={() => onOpenChange(false)} onBusyChange={setBusy} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PublishBody({
+  content,
+  imageCount,
+  ensureSaved,
+  onPublished,
+  onClose,
+  onBusyChange,
+}: Omit<PublishDialogProps, "open" | "onOpenChange"> & { onClose: () => void; onBusyChange: (busy: boolean) => void }) {
+  const { linkedin, refreshLinkedIn, store } = useApp();
+  const [phase, setPhaseState] = useState<Phase>({ kind: "review" });
+  const [confirmed, setConfirmed] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+
+  const setPhase = (next: Phase) => {
+    setPhaseState(next);
+    onBusyChange(next.kind === "publishing");
+  };
+
+  useEffect(() => {
+    void refreshLinkedIn();
+  }, [refreshLinkedIn]);
+
+  const characters = countCharacters(content);
+  const tooLong = characters > LINKEDIN_POST_LIMIT;
+  const empty = !content.trim();
+  const simulated = linkedin !== null && !linkedin.configured;
+  const needsConnection = linkedin !== null && linkedin.configured && !linkedin.connected;
+
+  const connect = async () => {
+    setConnecting(true);
+    try {
+      const draftId = await ensureSaved();
+      const returnTo = draftId ? `/create?draft=${draftId}&publish=1` : "/create";
+      // Full navigation: the OAuth flow starts in a route handler.
+      window.location.href = new URL(`/api/auth/linkedin?returnTo=${encodeURIComponent(returnTo)}`, window.location.origin).toString();
+    } catch (error) {
+      toast.error(errorMessage(error, "Save your draft before connecting LinkedIn."));
+      setConnecting(false);
+    }
+  };
+
+  const publish = async () => {
+    setPhase({ kind: "publishing" });
+    let draftId: string | null = null;
+    try {
+      draftId = await ensureSaved();
+    } catch {
+      // Publishing doesn't require a saved draft.
+    }
+    try {
+      const { post } = await apiFetch<{ post: PublishedPost }>("/api/publish", {
+        method: "POST",
+        json: { content, draftId, simulate: simulated, confirmed: true },
+      });
+      await store.addPublished(post).catch(() => undefined);
+      setPhase({ kind: "done", post });
+      onPublished(post);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const failed = (error.details as { post?: PublishedPost } | undefined)?.post;
+        if (failed) await store.addPublished(failed).catch(() => undefined);
+        if (error.code === "LINKEDIN_TOKEN_EXPIRED" || error.code === "LINKEDIN_NOT_CONNECTED") void refreshLinkedIn();
+        setPhase({ kind: "error", message: error.message, code: error.code });
+      } else {
+        setPhase({ kind: "error", message: errorMessage(error), code: "INTERNAL" });
+      }
+    }
+  };
+
+  const busy = phase.kind === "publishing";
+
+  return (
+    <>
+        {phase.kind === "done" ? (
+          <>
+            <DialogHeader>
+              <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-success/10">
+                {phase.post.status === "simulated" ? (
+                  <FlaskConical className="size-5 text-success" />
+                ) : (
+                  <CheckCircle2 className="size-5 text-success" />
+                )}
+              </div>
+              <DialogTitle>{phase.post.status === "simulated" ? "Simulated publish complete" : "Published to LinkedIn"}</DialogTitle>
+              <DialogDescription>
+                {phase.post.status === "simulated"
+                  ? "Nothing was posted. The flow ran end to end and was saved to your history as a simulation. Configure LinkedIn credentials to publish for real."
+                  : "Your post is live on your LinkedIn profile."}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={onClose}>
+                Close
+              </Button>
+              {phase.post.postUrl ? (
+                <Button asChild>
+                  <a href={phase.post.postUrl} target="_blank" rel="noreferrer">
+                    View on LinkedIn <ExternalLink />
+                  </a>
+                </Button>
+              ) : null}
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>{simulated ? "Simulate publishing" : "Publish to LinkedIn"}</DialogTitle>
+              <DialogDescription>
+                {simulated
+                  ? "LinkedIn isn't configured on the server, so this will run a clearly labelled simulation. Nothing will be posted."
+                  : "This post will be published publicly to your LinkedIn feed."}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="flex flex-col gap-3">
+              {linkedin === null ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" /> Checking your LinkedIn connection…
+                </div>
+              ) : simulated ? (
+                <div className="rounded-lg border border-dashed px-3 py-2.5 text-xs text-muted-foreground">
+                  Missing on the server: <span className="font-mono text-foreground">{linkedin.missing.join(", ")}</span>
+                </div>
+              ) : linkedin.connected && linkedin.profile ? (
+                <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
+                  {linkedin.profile.picture ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={linkedin.profile.picture} alt="" className="size-8 rounded-full" />
+                  ) : (
+                    <div className="size-8 rounded-full bg-muted" />
+                  )}
+                  <div className="min-w-0 text-sm">
+                    <p className="truncate font-medium">{linkedin.profile.name}</p>
+                    <p className="text-xs text-muted-foreground">Posting as this account</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border px-3 py-3 text-sm">
+                  <p className="font-medium">{linkedin.expired ? "Your LinkedIn connection expired" : "Connect LinkedIn to publish"}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Your draft is saved first, and you&apos;ll come straight back here after authorizing.
+                  </p>
+                </div>
+              )}
+
+              <div className="max-h-48 overflow-y-auto rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap">
+                {content || <span className="text-muted-foreground">Nothing to publish yet.</span>}
+              </div>
+              <p className={cn("text-xs text-muted-foreground tabular-nums", tooLong && "text-destructive")}>
+                {characters.toLocaleString()} / {LINKEDIN_POST_LIMIT.toLocaleString()} characters
+              </p>
+
+              {imageCount > 0 ? (
+                <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                  <ImageOff className="mt-px size-3.5 shrink-0" />
+                  Your {imageCount} photo{imageCount === 1 ? "" : "s"} won&apos;t be attached. Image posts need LinkedIn&apos;s image upload API;
+                  add them by editing the post on LinkedIn.
+                </p>
+              ) : null}
+
+              {phase.kind === "error" ? (
+                <div role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <span>{phase.message}</span>
+                </div>
+              ) : null}
+
+              {!needsConnection && linkedin !== null ? (
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={confirmed}
+                    onChange={(e) => setConfirmed(e.target.checked)}
+                    className="mt-0.5 size-4 accent-[var(--brand)]"
+                  />
+                  <span>
+                    {simulated
+                      ? "I understand this is a simulation and nothing will be posted."
+                      : "I've reviewed this post and want to publish it publicly on LinkedIn."}
+                  </span>
+                </label>
+              ) : null}
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={onClose} disabled={busy}>
+                Cancel
+              </Button>
+              {needsConnection ? (
+                <Button onClick={connect} disabled={connecting}>
+                  {connecting ? <Loader2 className="animate-spin" /> : <Link2 />}
+                  {linkedin?.expired ? "Reconnect LinkedIn" : "Connect LinkedIn"}
+                </Button>
+              ) : (
+                <Button onClick={publish} disabled={!confirmed || busy || tooLong || empty || linkedin === null}>
+                  {busy ? <Loader2 className="animate-spin" /> : simulated ? <FlaskConical /> : <Send />}
+                  {busy ? "Publishing…" : simulated ? "Run simulated publish" : phase.kind === "error" ? "Try again" : "Publish now"}
+                </Button>
+              )}
+            </DialogFooter>
+          </>
+        )}
+    </>
+  );
+}

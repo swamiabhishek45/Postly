@@ -1,0 +1,124 @@
+import type { PostFormValues, PostPreferences, WritingStyle, PostLength, Tone, Language } from "@/lib/validations/post-form";
+
+export const VARIATION_KEYS = ["professional", "storytelling", "casual"] as const;
+export type VariationKey = (typeof VARIATION_KEYS)[number];
+
+export const VARIATION_LABELS: Record<VariationKey, string> = {
+  professional: "Professional",
+  storytelling: "Storytelling",
+  casual: "Casual",
+};
+
+/** One AI-generated post variation, plus the user's current edits to it. */
+export interface PostVariation {
+  key: VariationKey;
+  title: string;
+  hook: string;
+  /** The text exactly as the AI produced it (body + hashtags). */
+  original: string;
+  /** The user's current text for this variation. Starts equal to `original`. */
+  content: string;
+  hashtags: string[];
+  characterCount: number;
+}
+
+export interface GenerationResult {
+  centralMessage: string;
+  variations: PostVariation[];
+  model: string;
+  generatedAt: string;
+}
+
+export interface EventImage {
+  id: string;
+  name: string;
+  /** Compressed JPEG data URL. */
+  dataUrl: string;
+}
+
+export type DraftStatus = "draft" | "published";
+
+export interface Draft {
+  id: string;
+  title: string;
+  eventName: string;
+  formData: PostFormValues;
+  generatedVariations: PostVariation[];
+  centralMessage: string;
+  selectedVariation: VariationKey | null;
+  finalContent: string;
+  images: EventImage[];
+  status: DraftStatus;
+  generatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A draft without its (potentially heavy) images, used in lists. */
+export type DraftSummary = Omit<Draft, "images"> & { imageCount: number };
+
+export type DraftInput = Partial<
+  Pick<
+    Draft,
+    | "title"
+    | "eventName"
+    | "formData"
+    | "generatedVariations"
+    | "centralMessage"
+    | "selectedVariation"
+    | "finalContent"
+    | "images"
+    | "status"
+    | "generatedAt"
+  >
+>;
+
+export type PublishStatus = "published" | "simulated" | "failed";
+
+export interface PublishedPost {
+  id: string;
+  draftId: string | null;
+  linkedinPostId: string | null;
+  postUrl: string | null;
+  content: string;
+  status: PublishStatus;
+  error: string | null;
+  publishedAt: string;
+}
+
+export interface WritingDefaults {
+  style: WritingStyle;
+  length: PostLength;
+  tone: Tone;
+  hashtags: boolean;
+  emojis: boolean;
+  language: Language;
+  avoidPhrases: string[];
+}
+
+export interface UserSettings {
+  displayName: string;
+  headline: string;
+  avatarUrl: string;
+  defaults: WritingDefaults;
+}
+
+export interface LinkedInStatus {
+  /** All LinkedIn env vars are present on the server. */
+  configured: boolean;
+  /** Names of missing env vars (never values). */
+  missing: string[];
+  connected: boolean;
+  expired: boolean;
+  profile: { name: string; email: string | null; picture: string | null } | null;
+  expiresAt: string | null;
+}
+
+export interface AppConfig {
+  storage: "supabase" | "local";
+  ai: { configured: boolean; model: string };
+  linkedin: { configured: boolean; missing: string[] };
+  user: { id: string; email: string | null } | null;
+}
+
+export type { PostFormValues, PostPreferences };
