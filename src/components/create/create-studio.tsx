@@ -645,7 +645,7 @@ export function CreateStudio() {
                     ))}
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#f4f2ee] p-3 sm:p-5">
+                <div className="rounded-xl bg-(--li-canvas) p-3 sm:p-5">
                   <LinkedInPreview
                     content={current?.content ?? ""}
                     name={previewName}

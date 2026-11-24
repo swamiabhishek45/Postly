@@ -19,7 +19,7 @@ function RichText({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <span key={i} className="font-semibold text-[#0a66c2]">
+          <span key={i} className="font-semibold text-(--li-link)">
             {part}
           </span>
         ) : (
@@ -49,7 +49,7 @@ function ImageGrid({ images }: { images: EventImage[] }) {
   if (shown.length === 1) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={shown[0]!.dataUrl} alt={shown[0]!.name} className="max-h-[520px] w-full bg-[#f3f2ef] object-contain" />
+      <img src={shown[0]!.dataUrl} alt={shown[0]!.name} className="max-h-[520px] w-full bg-(--li-media-bg) object-contain" />
     );
   }
 
@@ -59,7 +59,7 @@ function ImageGrid({ images }: { images: EventImage[] }) {
         <div
           key={image.id}
           className={cn(
-            "relative overflow-hidden bg-[#f3f2ef]",
+            "relative overflow-hidden bg-(--li-media-bg)",
             shown.length === 3 && i === 0 ? "col-span-2 aspect-[2/1]" : "aspect-square",
           )}
         >
@@ -119,7 +119,7 @@ export function LinkedInPreview({
       style={FEED_FONT}
       aria-label="LinkedIn post preview"
       className={cn(
-        "mx-auto w-full overflow-hidden rounded-lg border border-black/[0.08] bg-white text-[rgba(0,0,0,0.9)] shadow-[0_0_0_1px_rgba(0,0,0,0.02)] transition-[max-width] duration-300",
+        "mx-auto w-full overflow-hidden rounded-lg border border-(--li-border) bg-(--li-card) text-(--li-text) transition-[max-width] duration-300",
         device === "mobile" ? "max-w-[375px]" : "max-w-[555px]",
       )}
     >
@@ -128,18 +128,18 @@ export function LinkedInPreview({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={avatarUrl} alt="" className="size-12 shrink-0 rounded-full object-cover" />
         ) : (
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#d0d8e2] text-base font-semibold text-[#56687a]">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-(--li-avatar-bg) text-base font-semibold text-(--li-avatar-fg)">
             {initials(displayName)}
           </div>
         )}
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm font-semibold">{displayName}</p>
-          <p className="line-clamp-1 text-xs text-[rgba(0,0,0,0.6)]">{displayHeadline}</p>
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-[rgba(0,0,0,0.6)]">
+          <p className="line-clamp-1 text-xs text-(--li-muted)">{displayHeadline}</p>
+          <p className="mt-0.5 flex items-center gap-1 text-xs text-(--li-muted)">
             Now <span aria-hidden>•</span> <Earth className="size-3" aria-label="Public" />
           </p>
         </div>
-        <Ellipsis className="size-5 shrink-0 text-[rgba(0,0,0,0.6)]" aria-hidden />
+        <Ellipsis className="size-5 shrink-0 text-(--li-muted)" aria-hidden />
       </header>
 
       <div className="relative px-4 pt-2 pb-2">
@@ -155,7 +155,7 @@ export function LinkedInPreview({
               <button
                 type="button"
                 onClick={() => setExpanded(true)}
-                className="absolute right-4 bottom-2 bg-white pl-6 text-sm leading-5 text-[rgba(0,0,0,0.6)] [background:linear-gradient(to_right,transparent,white_1.25rem)] hover:text-[#0a66c2] hover:underline"
+                className="absolute right-4 bottom-2 bg-(--li-card) pl-6 text-sm leading-5 text-(--li-muted) [background:linear-gradient(to_right,transparent,var(--li-card)_1.25rem)] hover:text-(--li-link) hover:underline"
               >
                 …more
               </button>
@@ -164,23 +164,23 @@ export function LinkedInPreview({
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
-                className="mt-1 text-sm text-[rgba(0,0,0,0.6)] hover:text-[#0a66c2] hover:underline"
+                className="mt-1 text-sm text-(--li-muted) hover:text-(--li-link) hover:underline"
               >
                 show less
               </button>
             ) : null}
           </>
         ) : (
-          <p className="text-sm text-[rgba(0,0,0,0.4)] italic">Your post will appear here.</p>
+          <p className="text-sm text-(--li-faint) italic">Your post will appear here.</p>
         )}
       </div>
 
       <ImageGrid images={images} />
 
-      <div className="mx-4 border-t border-black/[0.08]" />
+      <div className="mx-4 border-t border-(--li-border)" />
       <div className="flex items-center justify-around px-2 py-1" aria-hidden>
         {actions.map(({ icon: Icon, label }) => (
-          <span key={label} className="flex items-center gap-1.5 rounded px-2 py-3 text-sm font-semibold text-[rgba(0,0,0,0.6)] sm:px-3">
+          <span key={label} className="flex items-center gap-1.5 rounded px-2 py-3 text-sm font-semibold text-(--li-muted) sm:px-3">
             <Icon className="size-5" strokeWidth={1.75} />
             <span className={device === "mobile" ? "hidden" : "hidden min-[420px]:inline"}>{label}</span>
           </span>

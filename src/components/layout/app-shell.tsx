@@ -20,6 +20,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useApp } from "@/components/providers/app-provider";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 
 const NAV = [
   { href: "/dashboard", label: "Home", icon: Home },
@@ -66,17 +67,20 @@ function AccountFooter() {
 
   if (config.storage === "local") {
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-muted-foreground" tabIndex={0}>
-            <HardDrive className="size-3.5" aria-hidden />
-            <span>Local mode · saved in this browser</span>
-          </div>
-        </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-60">
-          Supabase isn&apos;t configured, so drafts and settings are stored in this browser only. See Settings for setup.
-        </TooltipContent>
-      </Tooltip>
+      <div className="flex items-center gap-1 pr-1">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 py-2 text-xs text-muted-foreground" tabIndex={0}>
+              <HardDrive className="size-3.5 shrink-0" aria-hidden />
+              <span>Local mode · saved in this browser</span>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-60">
+            Supabase isn&apos;t configured, so drafts and settings are stored in this browser only. See Settings for setup.
+          </TooltipContent>
+        </Tooltip>
+        <ThemeToggle />
+      </div>
     );
   }
 
@@ -86,6 +90,7 @@ function AccountFooter() {
         {config.user?.email?.[0] ?? "?"}
       </div>
       <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{config.user?.email}</span>
+      <ThemeToggle />
       <form action="/auth/signout" method="post">
         <Tooltip>
           <TooltipTrigger asChild>

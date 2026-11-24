@@ -44,7 +44,7 @@ export function VariationTabs({
             className={cn(
               "flex min-w-0 flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left transition-[background-color,box-shadow] outline-none",
               "focus-visible:ring-3 focus-visible:ring-ring/40",
-              active ? "bg-background shadow-sm ring-1 ring-black/[0.06]" : "hover:bg-background/60",
+              active ? "bg-background shadow-sm ring-1 ring-black/[0.06] dark:bg-card dark:ring-white/10" : "hover:bg-background/60",
             )}
           >
             <span className="flex w-full items-center gap-1.5">
