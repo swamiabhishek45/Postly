@@ -46,7 +46,12 @@ export function linkedInEnv() {
   if (!redirectUri) missing.push("LINKEDIN_REDIRECT_URI");
   if (!encryptionKey) missing.push("TOKEN_ENCRYPTION_KEY");
   // With Supabase, tokens live in a table only the service role can read.
-  if (isSupabaseConfigured() && !supabaseEnv().secretKey) missing.push("SUPABASE_SECRET_KEY");
+  if (isSupabaseConfigured()) {
+    const { secretKey } = supabaseEnv();
+    if (!secretKey) missing.push("SUPABASE_SECRET_KEY");
+    // Supabase secret keys start with sb_secret_ (or are legacy service_role JWTs).
+    else if (!looksLikeSupabaseSecretKey(secretKey)) missing.push("SUPABASE_SECRET_KEY (not a Supabase secret key)");
+  }
 
   return {
     clientId,
@@ -57,4 +62,8 @@ export function linkedInEnv() {
     missing,
     configured: missing.length === 0,
   };
+}
+
+export function looksLikeSupabaseSecretKey(value: string) {
+  return value.startsWith("sb_secret_") || /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(value);
 }

@@ -4,6 +4,7 @@ import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { isSupabaseConfigured, linkedInEnv } from "@/lib/config";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ApiError } from "@/lib/api/errors";
+import { databaseError } from "@/lib/supabase/errors";
 
 /**
  * Server-side storage for LinkedIn access tokens. Tokens never reach the browser.
@@ -39,7 +40,7 @@ export async function getLinkedInAccount(userId: string | null): Promise<LinkedI
       .select("linkedin_member_id, name, email, picture_url, scope, access_token_encrypted, expires_at")
       .eq("user_id", userId)
       .maybeSingle();
-    if (error) throw new ApiError(503, "DATABASE_ERROR", "Couldn't load your LinkedIn connection.");
+    if (error) databaseError("load your LinkedIn connection", error);
     if (!data) return null;
     try {
       return {
@@ -85,7 +86,7 @@ export async function saveLinkedInAccount(userId: string | null, account: Linked
         },
         { onConflict: "user_id" },
       );
-    if (error) throw new ApiError(503, "DATABASE_ERROR", "Couldn't save your LinkedIn connection.");
+    if (error) databaseError("save your LinkedIn connection", error);
     return;
   }
 
@@ -102,7 +103,7 @@ export async function deleteLinkedInAccount(userId: string | null) {
   if (isSupabaseConfigured()) {
     if (!userId) return;
     const { error } = await createAdminClient().from("linkedin_accounts").delete().eq("user_id", userId);
-    if (error) throw new ApiError(503, "DATABASE_ERROR", "Couldn't remove your LinkedIn connection.");
+    if (error) databaseError("remove your LinkedIn connection", error);
     return;
   }
   (await cookies()).delete(COOKIE);

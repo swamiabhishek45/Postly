@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/api/errors";
+import { databaseError } from "@/lib/supabase/errors";
 import { hydratePostForm } from "@/lib/validations/post-form";
 import type { Draft, DraftInput, DraftSummary, PublishedPost, UserSettings } from "@/types";
 import { DEFAULT_SETTINGS, DEFAULT_WRITING, draftTitle } from "./defaults";
@@ -30,10 +31,7 @@ type DraftRow = {
   updated_at: string;
 };
 
-function dbError(action: string, error: { message: string }): never {
-  console.error(`[db] ${action}`, error.message);
-  throw new ApiError(503, "DATABASE_ERROR", `Couldn't ${action}. Check your connection and try again.`);
-}
+const dbError = databaseError;
 
 function toSummary(row: DraftRow): DraftSummary {
   return {

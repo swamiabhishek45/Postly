@@ -1,0 +1,40 @@
+import "server-only";
+import { ApiError } from "@/lib/api/errors";
+
+interface PostgrestLikeError {
+  message: string;
+  code?: string;
+}
+
+/**
+ * Missing tables surface as PostgREST PGRST205 ("Could not find the table … in the
+ * schema cache") or Postgres 42P01. Both mean the migration hasn't been applied.
+ */
+export function isMissingTable(error: PostgrestLikeError) {
+  return error.code === "PGRST205" || error.code === "42P01" || /could not find the table|does not exist/i.test(error.message);
+}
+
+/** Log the real cause and throw a user-facing error that says what to do about it. */
+export function databaseError(action: string, error: PostgrestLikeError): never {
+  console.error(`[db] ${action}:`, error.code ?? "", error.message);
+  if (isMissingTable(error)) {
+    throw new ApiError(
+      503,
+      "DATABASE_ERROR",
+      `Couldn't ${action}: the database tables haven't been created yet. Run supabase/migrations/0001_init.sql in your Supabase project's SQL editor.`,
+    );
+  }
+  if (isInvalidKey(error)) {
+    throw new ApiError(
+      503,
+      "DATABASE_ERROR",
+      `Couldn't ${action}: Supabase rejected the server's API key. Set SUPABASE_SECRET_KEY to the secret key (sb_secret_…) from Supabase → Project Settings → API Keys, then restart the server.`,
+    );
+  }
+  throw new ApiError(503, "DATABASE_ERROR", `Couldn't ${action}. Check your connection and try again.`);
+}
+
+/** Supabase answers "Invalid API key" when the key is malformed or from another project. */
+export function isInvalidKey(error: PostgrestLikeError) {
+  return /invalid api key|no api key found/i.test(error.message);
+}
