@@ -102,7 +102,7 @@ Generated variations are saved as a draft automatically, so AI output is never l
 
 ### Images
 
-Photos are resized in the browser (longest edge 1600px, JPEG) and saved with the draft for the preview. They are **not** attached to LinkedIn posts, because that requires LinkedIn's separate Images API upload flow; the publish dialog says so. That flow is the natural next step (see below).
+Photos are resized in the browser (longest edge 1600px, JPEG) and saved with the draft. When you publish, they're sent with the request and uploaded through LinkedIn's Images API (`initializeUpload` → PUT the bytes → reference the `urn:li:image:…` in the post). One photo is posted as `content.media`, two or more as a `content.multiImage` carousel, in the order shown. This uses the same `w_member_social` scope as text posts. Because up to 6 photos travel in one request, `next.config.ts` raises `experimental.proxyClientMaxBodySize` to 16 MB.
 
 ### Mentions
 
@@ -151,7 +151,6 @@ Note: the built-in rate limiter is in-memory per server instance. For strict quo
 
 ## Next steps
 
-- LinkedIn image publishing via the Images API (`initializeUpload` → PUT → reference the image URN in the post).
 - Move draft images from Postgres to Supabase Storage.
 - Streaming generation (`streamText` + partial output) so variations appear as they're written.
 - Shared rate limiting (Upstash) and error monitoring.

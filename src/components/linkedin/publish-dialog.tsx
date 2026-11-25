@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, ExternalLink, FlaskConical, ImageOff, Link2, Loader2, Send } from "lucide-react";
+import { AlertCircle, CheckCircle2, ExternalLink, FlaskConical, ImageIcon, Link2, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +17,7 @@ import { apiFetch, errorMessage } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { countCharacters, LINKEDIN_POST_LIMIT } from "@/lib/content/text";
 import { cn } from "@/lib/utils";
-import type { PublishedPost } from "@/types";
+import type { EventImage, PublishedPost } from "@/types";
 
 type Phase =
   | { kind: "review" }
@@ -29,7 +29,8 @@ interface PublishDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   content: string;
-  imageCount: number;
+  /** Photos attached to the post, in the order they should appear. */
+  images: EventImage[];
   /** Saves the current work and returns the draft id (so OAuth redirects lose nothing). */
   ensureSaved: () => Promise<string | null>;
   onPublished: (post: PublishedPost) => void;
@@ -49,7 +50,7 @@ export function PublishDialog({ open, onOpenChange, ...props }: PublishDialogPro
 
 function PublishBody({
   content,
-  imageCount,
+  images,
   ensureSaved,
   onPublished,
   onClose,
@@ -99,7 +100,7 @@ function PublishBody({
     try {
       const { post } = await apiFetch<{ post: PublishedPost }>("/api/publish", {
         method: "POST",
-        json: { content, draftId, simulate: simulated, confirmed: true },
+        json: { content, draftId, images, simulate: simulated, confirmed: true },
       });
       await store.addPublished(post).catch(() => undefined);
       setPhase({ kind: "done", post });
@@ -117,6 +118,8 @@ function PublishBody({
   };
 
   const busy = phase.kind === "publishing";
+  const imageCount = images.length;
+  const photos = `${imageCount} photo${imageCount === 1 ? "" : "s"}`;
 
   return (
     <>
@@ -200,11 +203,20 @@ function PublishBody({
               </p>
 
               {imageCount > 0 ? (
-                <p className="flex items-start gap-2 text-xs text-muted-foreground">
-                  <ImageOff className="mt-px size-3.5 shrink-0" />
-                  Your {imageCount} photo{imageCount === 1 ? "" : "s"} won&apos;t be attached. Image posts need LinkedIn&apos;s image upload API;
-                  add them by editing the post on LinkedIn.
-                </p>
+                <div className="flex flex-col gap-1.5">
+                  <ul className="flex gap-1.5 overflow-x-auto">
+                    {images.map((image) => (
+                      <li key={image.id} className="size-12 shrink-0 overflow-hidden rounded-md border bg-muted">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={image.dataUrl} alt={image.name} className="size-full object-cover" />
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <ImageIcon className="size-3.5 shrink-0" />
+                    {simulated ? `Your ${photos} would be attached to the post.` : `Your ${photos} will be uploaded and attached to the post.`}
+                  </p>
+                </div>
               ) : null}
 
               {phase.kind === "error" ? (
@@ -243,7 +255,7 @@ function PublishBody({
               ) : (
                 <Button onClick={publish} disabled={!confirmed || busy || tooLong || empty || linkedin === null}>
                   {busy ? <Loader2 className="animate-spin" /> : simulated ? <FlaskConical /> : <Send />}
-                  {busy ? "Publishing…" : simulated ? "Run simulated publish" : phase.kind === "error" ? "Try again" : "Publish now"}
+                  {busy ? (imageCount > 0 ? "Uploading photos…" : "Publishing…") : simulated ? "Run simulated publish" : phase.kind === "error" ? "Try again" : "Publish now"}
                 </Button>
               )}
             </DialogFooter>

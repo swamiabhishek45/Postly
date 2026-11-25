@@ -6,7 +6,9 @@ import { clientKey, handler, jsonError, parseBody } from "@/lib/api/server";
 import { linkedInEnv } from "@/lib/config";
 import { countCharacters, LINKEDIN_POST_LIMIT } from "@/lib/content/text";
 import { recordPublished } from "@/lib/data/supabase-repo";
-import { createTextPost } from "@/lib/linkedin/client";
+import { imageSchema, MAX_IMAGES } from "@/lib/validations/draft";
+import { createPost, type ImageUpload } from "@/lib/linkedin/client";
+import { decodeImageDataUrl } from "@/lib/linkedin/media";
 import { deleteLinkedInAccount, getLinkedInAccount } from "@/lib/linkedin/token-store";
 import { rateLimit } from "@/lib/rate-limit";
 import type { PublishedPost } from "@/types";
@@ -18,6 +20,8 @@ const bodySchema = z.object({
     .min(1, "There's nothing to publish yet.")
     .refine((v) => countCharacters(v) <= LINKEDIN_POST_LIMIT, `LinkedIn posts can be at most ${LINKEDIN_POST_LIMIT} characters.`),
   draftId: z.string().max(64).nullable().optional(),
+  /** Photos to attach, in display order. Uploaded to LinkedIn before the post is created. */
+  images: z.array(imageSchema).max(MAX_IMAGES, `Up to ${MAX_IMAGES} images`).optional(),
   /** Explicit opt-in to a simulated publish. Only honoured when LinkedIn is not configured. */
   simulate: z.boolean().optional(),
   /** The user ticked the confirmation in the publish dialog. */
@@ -27,10 +31,18 @@ const bodySchema = z.object({
 /** Errors from LinkedIn itself are recorded in post history; setup problems are not. */
 const RECORDABLE = new Set(["LINKEDIN_ERROR", "LINKEDIN_DUPLICATE", "LINKEDIN_PERMISSION", "LINKEDIN_RATE_LIMITED", "NETWORK_ERROR"]);
 
+// Uploading several photos to LinkedIn can take a while.
+export const maxDuration = 60;
+
 export const POST = handler(async (request: Request) => {
   const ctx = await getRequestContext();
   rateLimit(`publish:${clientKey(request, ctx.userId)}`, { limit: 5, windowMs: 60_000 });
-  const { content, draftId, simulate } = await parseBody(request, bodySchema);
+  const { content, draftId, simulate, images = [] } = await parseBody(request, bodySchema);
+  const uploads: ImageUpload[] = images.map((image) => {
+    const decoded = decodeImageDataUrl(image.dataUrl);
+    if (!decoded) throw new ApiError(422, "VALIDATION_FAILED", `${image.name || "A photo"} can't be posted to LinkedIn. Use a JPEG, PNG or GIF.`);
+    return decoded;
+  });
   const env = linkedInEnv();
   // Local-mode draft ids aren't database ids; only pass real UUIDs to Supabase.
   const dbDraftId = draftId && z.uuid().safeParse(draftId).success ? draftId : null;
@@ -62,7 +74,7 @@ export const POST = handler(async (request: Request) => {
   }
 
   try {
-    const created = await createTextPost({ accessToken: account.accessToken, memberId: account.memberId, text: content });
+    const created = await createPost({ accessToken: account.accessToken, memberId: account.memberId, text: content, images: uploads });
     const post = await record({
       draftId: draftId ?? null,
       linkedinPostId: created.urn || null,

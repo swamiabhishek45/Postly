@@ -690,7 +690,7 @@ export function CreateStudio() {
         open={publishOpen}
         onOpenChange={setPublishOpen}
         content={current?.content ?? ""}
-        imageCount={images.length}
+        images={images}
         ensureSaved={async () => (dirty || !draftId ? await save({ silent: true }) : draftId)}
         onPublished={(post) => {
           if (post.status === "published") setDraftStatus("published");

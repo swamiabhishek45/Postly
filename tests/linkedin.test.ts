@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { escapeLittleText, toLinkedInCommentary } from "@/lib/linkedin/commentary";
 import { safeReturnTo } from "@/lib/linkedin/oauth-state";
+import { decodeImageDataUrl, imageContent } from "@/lib/linkedin/media";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 
 describe("LinkedIn commentary formatting", () => {
@@ -53,5 +54,28 @@ describe("token encryption", () => {
     const parts = payload.split(".");
     parts[3] = Buffer.from("tampered").toString("base64url");
     expect(() => decryptSecret(parts.join("."), "key-1")).toThrow();
+  });
+});
+
+describe("LinkedIn image attachments", () => {
+  it("decodes a JPEG data URL into bytes and a content type", () => {
+    const decoded = decodeImageDataUrl(`data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff]).toString("base64")}`);
+    expect(decoded?.contentType).toBe("image/jpeg");
+    expect(Array.from(decoded?.bytes ?? [])).toEqual([0xff, 0xd8, 0xff]);
+  });
+
+  it("rejects formats LinkedIn can't ingest and malformed data", () => {
+    expect(decodeImageDataUrl("data:image/webp;base64,AAAA")).toBeNull();
+    expect(decodeImageDataUrl("data:image/png;base64,")).toBeNull();
+    expect(decodeImageDataUrl("data:image/png;base64,not base64!")).toBeNull();
+    expect(decodeImageDataUrl("https://example.com/a.png")).toBeNull();
+  });
+
+  it("uses media for one image and multiImage for several, keeping order", () => {
+    expect(imageContent([])).toBeUndefined();
+    expect(imageContent(["urn:li:image:a"])).toEqual({ media: { id: "urn:li:image:a" } });
+    expect(imageContent(["urn:li:image:a", "urn:li:image:b"])).toEqual({
+      multiImage: { images: [{ id: "urn:li:image:a" }, { id: "urn:li:image:b" }] },
+    });
   });
 });
