@@ -6,7 +6,7 @@ import { useForm, type FieldErrors } from "react-hook-form";
 import { useUser } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { ArrowLeft, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, RefreshCw, Save, Send, Sparkles, X } from "lucide-react";
+import { ArrowLeft, AtSign, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, RefreshCw, Save, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import { PostEditor } from "@/components/editor/post-editor";
 import { AIActions } from "@/components/editor/ai-actions";
 import { PostPreview } from "@/components/preview/post-preview";
 import { PublishDialog } from "@/components/linkedin/publish-dialog";
+import { OpenInLinkedInDialog } from "@/components/linkedin/open-in-linkedin-dialog";
 import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
 import { TemplateIcon } from "@/components/templates/template-icon";
 import { useVariations } from "@/hooks/use-variations";
@@ -93,6 +94,7 @@ export function CreateStudio() {
   const [dirty, setDirty] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [openInLinkedIn, setOpenInLinkedIn] = useState(false);
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
@@ -444,6 +446,18 @@ export function CreateStudio() {
               </Button>
             ) : null}
             {view === "write" && hasVariations ? (
+              <Button
+                variant="outline"
+                onClick={() => setOpenInLinkedIn(true)}
+                disabled={generating || !current?.content.trim()}
+                aria-label="Tag people in LinkedIn"
+                title="Open in LinkedIn to tag people with @"
+              >
+                <AtSign />
+                <span className="hidden sm:inline">Tag in LinkedIn</span>
+              </Button>
+            ) : null}
+            {view === "write" && hasVariations ? (
               <Button onClick={() => setPublishOpen(true)} disabled={generating || !current?.content.trim()}>
                 <Send />
                 Publish
@@ -726,6 +740,19 @@ export function CreateStudio() {
           setDraftStatus(draft.status);
           setScheduledAt(draft.scheduledAt);
           setScheduleError(draft.scheduleError);
+        }}
+      />
+
+      <OpenInLinkedInDialog
+        open={openInLinkedIn}
+        onOpenChange={setOpenInLinkedIn}
+        content={current?.content ?? ""}
+        images={images}
+        people={{
+          thanks: form.getValues("people.thanks") ?? [],
+          mentions: form.getValues("people.mentions") ?? [],
+          organizations: form.getValues("people.organizations") ?? [],
+          profileUrls: form.getValues("people.profileUrls") ?? [],
         }}
       />
 
