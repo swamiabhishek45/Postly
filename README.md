@@ -1,4 +1,4 @@
-# LinkedIn Content Studio
+# Apptics
 
 An AI writing studio that turns real experiences (meetups, hackathons, conferences, launches, learnings) into authentic LinkedIn posts. You describe what happened; it writes three genuinely different variations in your voice. You edit and preview them, save them as drafts, and publish to LinkedIn after an explicit confirmation.
 

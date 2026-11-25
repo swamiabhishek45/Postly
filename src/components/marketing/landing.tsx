@@ -55,7 +55,7 @@ const FAQ = [
   },
   {
     q: "How do carousels work on LinkedIn?",
-    a: "LinkedIn shows a PDF as a swipeable document post. Content Studio turns your post into slides, lets you pick a look and edit every slide, then posts the PDF for you or lets you download it.",
+    a: "LinkedIn shows a PDF as a swipeable document post. Apptics turns your post into slides, lets you pick a look and edit every slide, then posts the PDF for you or lets you download it.",
   },
   {
     q: "Can I schedule posts?",
@@ -152,7 +152,7 @@ export function Landing() {
     <div className="theme-light min-h-dvh bg-white text-foreground [--background:oklch(1_0_0)]">
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" aria-label="Content Studio home">
+          <Link href="/" aria-label="Apptics home">
             <Logo />
           </Link>
           <nav aria-label="Sections" className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
@@ -301,7 +301,7 @@ export function Landing() {
           {/* The box itself stays put; its contents enter (one entrance, not two). The letters fall behind them. */}
           <GravityBox className="relative mx-auto flex min-h-[420px] max-w-6xl cursor-pointer flex-col items-center justify-center gap-6 overflow-hidden rounded-[32px] bg-neutral-950 px-6 py-16 text-center text-white sm:py-20">
             <Reveal rise={0} blur={0} className="relative z-10">
-              <LogoMark className="size-11 rounded-xl bg-white text-neutral-900 [&_svg]:size-5" />
+              <LogoMark className="size-11" />
             </Reveal>
             <RevealWords
               as="h2"

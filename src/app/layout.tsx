@@ -11,7 +11,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Content Studio", template: "%s · Content Studio" },
+  title: { default: "Apptics", template: "%s · Apptics" },
   description: "Turn real experiences into authentic LinkedIn posts.",
 };
 

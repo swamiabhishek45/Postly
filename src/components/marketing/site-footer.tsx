@@ -169,7 +169,7 @@ export function SiteFooter() {
             Post it proudly
             <InlineSticker icon={ThumbsUp} color="#378fe9" />
           </p>
-          <p className="mt-5 text-[11px] leading-relaxed text-zinc-500">Content Studio. Write about what you actually did.</p>
+          <p className="mt-5 text-[11px] leading-relaxed text-zinc-500">Apptics. Write about what you actually did.</p>
         </Reveal>
 
         <nav aria-label="Footer" className="grid grid-cols-3 gap-x-3 gap-y-10 text-center sm:gap-x-6 sm:text-left">
