@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, BatteryFull, Monitor, Moon, Signal, Smartphone, Sun, Wifi } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FEED_FONT, LinkedInPreview, type LinkedInPreviewProps } from "./linkedin-preview";
@@ -44,47 +44,108 @@ function Segmented<T extends string>({
 /** Placeholder posts under the real one, so the phone screen reads as a feed. */
 function FeedSkeleton() {
   return (
-    <div className="flex flex-col gap-3 px-3 py-4" aria-hidden>
-      <div className="flex items-center gap-3">
-        <span className="size-10 shrink-0 rounded-full bg-(--li-skeleton)" />
-        <div className="flex flex-1 flex-col gap-1.5">
-          <span className="h-2.5 w-3/5 rounded-full bg-(--li-skeleton)" />
-          <span className="h-2.5 w-2/5 rounded-full bg-(--li-skeleton)" />
+    <div className="mt-2 flex flex-col gap-3 bg-(--li-card) px-4 py-4" aria-hidden>
+      <div className="flex items-center gap-2">
+        <span className="size-12 shrink-0 rounded-full bg-(--li-skeleton)" />
+        <div className="flex flex-1 flex-col gap-2">
+          <span className="h-3 w-3/5 rounded-full bg-(--li-skeleton)" />
+          <span className="h-3 w-2/5 rounded-full bg-(--li-skeleton)" />
         </div>
       </div>
-      <span className="h-2.5 w-full rounded-full bg-(--li-skeleton)" />
-      <span className="h-2.5 w-2/3 rounded-full bg-(--li-skeleton)" />
+      <span className="h-3 w-full rounded-full bg-(--li-skeleton)" />
+      <span className="h-3 w-full rounded-full bg-(--li-skeleton)" />
+      <span className="h-3 w-2/3 rounded-full bg-(--li-skeleton)" />
     </div>
   );
 }
 
-function PhoneFrame({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative mx-auto w-full max-w-[320px]">
-      {/* Side buttons */}
-      <span className="absolute top-[110px] -left-[3px] h-8 w-[3px] rounded-l bg-[#2a2a2c]" aria-hidden />
-      <span className="absolute top-[160px] -left-[3px] h-14 w-[3px] rounded-l bg-[#2a2a2c]" aria-hidden />
-      <span className="absolute top-[140px] -right-[3px] h-20 w-[3px] rounded-r bg-[#2a2a2c]" aria-hidden />
+/**
+ * iPhone 17 geometry, in points. One CSS pixel is one iOS point, so the post
+ * inside wraps exactly as it would on the real 6.3" screen (1206 × 2622 px at 3×).
+ */
+const IPHONE_17 = {
+  screenWidth: 402,
+  screenHeight: 874,
+  screenRadius: 62,
+  bezel: 12,
+  statusBarHeight: 62,
+  island: { width: 126, height: 37, top: 11 },
+  homeIndicator: { width: 139, height: 5, bottom: 8 },
+} as const;
+const PHONE_WIDTH = IPHONE_17.screenWidth + IPHONE_17.bezel * 2;
+const PHONE_HEIGHT = IPHONE_17.screenHeight + IPHONE_17.bezel * 2;
+/** How wide the phone is drawn at most; it shrinks further to fit narrow panels. */
+const PHONE_DISPLAY_WIDTH = 350;
 
-      <div className="rounded-[46px] bg-[#1c1c1e] p-[10px] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.35)] ring-1 ring-black/40">
-        <div style={FEED_FONT} className="relative flex aspect-[9/19.2] flex-col overflow-hidden rounded-[36px] bg-(--li-canvas) text-(--li-text)">
-          {/* Status bar */}
-          <div className="relative flex h-11 shrink-0 items-center justify-between bg-(--li-card) px-7 text-[13px] font-semibold">
-            <span>9:41</span>
-            <span className="absolute top-2 left-1/2 h-[26px] w-[92px] -translate-x-1/2 rounded-full bg-black" aria-hidden />
-            <span className="flex items-center gap-1" aria-hidden>
-              <Signal className="size-3.5" strokeWidth={2.5} />
-              <Wifi className="size-3.5" strokeWidth={2.5} />
-              <BatteryFull className="size-4" strokeWidth={2} />
-            </span>
+function PhoneFrame({ children }: { children: React.ReactNode }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(PHONE_DISPLAY_WIDTH / PHONE_WIDTH);
+
+  // Draw the real-size phone, scaled down as a whole, so line breaks match the device.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const measure = () => setScale(Math.min(PHONE_DISPLAY_WIDTH, box.clientWidth) / PHONE_WIDTH);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  const { screenWidth, screenHeight, screenRadius, bezel, statusBarHeight, island, homeIndicator } = IPHONE_17;
+
+  return (
+    <div ref={boxRef} className="w-full">
+      <div className="relative mx-auto" style={{ width: PHONE_WIDTH * scale, height: PHONE_HEIGHT * scale }}>
+        <div
+          className="absolute top-0 left-0 origin-top-left"
+          style={{ width: PHONE_WIDTH, height: PHONE_HEIGHT, transform: `scale(${scale})` }}
+        >
+          {/* Side buttons: action button and volume on the left, side button on the right. */}
+          <span className="absolute top-[150px] -left-[4px] h-[34px] w-[4px] rounded-l-sm bg-[#3a3a3c]" aria-hidden />
+          <span className="absolute top-[210px] -left-[4px] h-[62px] w-[4px] rounded-l-sm bg-[#3a3a3c]" aria-hidden />
+          <span className="absolute top-[284px] -left-[4px] h-[62px] w-[4px] rounded-l-sm bg-[#3a3a3c]" aria-hidden />
+          <span className="absolute top-[230px] -right-[4px] h-[96px] w-[4px] rounded-r-sm bg-[#3a3a3c]" aria-hidden />
+
+          <div
+            className="size-full bg-[#0b0b0c] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.45)] ring-[3px] ring-[#2c2c2e]"
+            style={{ padding: bezel, borderRadius: screenRadius + bezel }}
+          >
+            <div
+              style={{ ...FEED_FONT, width: screenWidth, height: screenHeight, borderRadius: screenRadius }}
+              className="relative flex flex-col overflow-hidden bg-(--li-canvas) text-(--li-text)"
+            >
+              {/* Status bar */}
+              <div className="relative grid shrink-0 grid-cols-[1fr_auto_1fr] items-center bg-(--li-card)" style={{ height: statusBarHeight }}>
+                <span className="pl-2 text-center text-[17px] font-semibold tracking-tight">9:41</span>
+                <span style={{ width: island.width }} aria-hidden />
+                <span
+                  className="absolute left-1/2 -translate-x-1/2 rounded-full bg-black"
+                  style={{ top: island.top, width: island.width, height: island.height }}
+                  aria-hidden
+                />
+                <span className="flex items-center justify-center gap-[6px] pr-2" aria-hidden>
+                  <Signal className="size-[18px]" strokeWidth={2.75} />
+                  <Wifi className="size-[18px]" strokeWidth={2.75} />
+                  <BatteryFull className="size-[26px]" strokeWidth={1.75} />
+                </span>
+              </div>
+              {/* App bar */}
+              <div className="flex h-11 shrink-0 items-center gap-4 border-b border-(--li-border) bg-(--li-card) px-4 text-[17px] font-semibold">
+                <ArrowLeft className="size-6" aria-hidden /> Post
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {children}
+                <div style={{ height: 34 }} aria-hidden />
+              </div>
+              {/* Home indicator */}
+              <span
+                className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-(--li-text)"
+                style={{ width: homeIndicator.width, height: homeIndicator.height, bottom: homeIndicator.bottom }}
+                aria-hidden
+              />
+            </div>
           </div>
-          {/* App bar */}
-          <div className="flex h-10 shrink-0 items-center gap-3 border-b border-(--li-border) bg-(--li-card) px-3 text-[14px] font-semibold">
-            <ArrowLeft className="size-[18px]" aria-hidden /> Post
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</div>
-          {/* Home indicator */}
-          <span className="pointer-events-none absolute bottom-2 left-1/2 h-1 w-28 -translate-x-1/2 rounded-full bg-(--li-text) opacity-80" aria-hidden />
         </div>
       </div>
     </div>
@@ -131,7 +192,7 @@ export function PostPreview({
 
       <div className={cn(mode === "dark" ? "li-dark" : "li-light", "bg-muted/30 p-3 sm:p-4")}>
         {device === "mobile" ? (
-          <div className="py-4">
+          <div className="py-2">
             <PhoneFrame>
               <LinkedInPreview {...post} device="mobile" flush />
               <FeedSkeleton />

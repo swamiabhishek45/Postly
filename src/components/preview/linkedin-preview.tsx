@@ -156,29 +156,30 @@ export function LinkedInPreview({ content, name, headline, avatarUrl, images, de
         className,
       )}
     >
-      <header className={cn("flex items-start gap-2", mobile ? "px-3 pt-3" : "px-4 pt-3")}>
-        <FeedAvatar src={avatarUrl} className={mobile ? "size-10" : "size-12"} />
+      <header className={cn("flex items-start gap-2", mobile ? "px-4 pt-3" : "px-4 pt-3")}>
+        <FeedAvatar src={avatarUrl} className="size-12" />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className={cn("truncate font-semibold", mobile ? "text-[13px]" : "text-sm")}>
+          <p className={cn("truncate font-semibold", mobile ? "text-[14px] leading-[18px]" : "text-sm")}>
             {displayName} <span className="font-normal text-(--li-muted)">• You</span>
           </p>
-          <p className={cn("line-clamp-1 text-(--li-muted)", mobile ? "text-[11px]" : "text-xs")}>{displayHeadline}</p>
-          <p className={cn("mt-0.5 flex items-center gap-1 text-(--li-muted)", mobile ? "text-[11px]" : "text-xs")}>
+          <p className={cn("line-clamp-1 text-(--li-muted)", mobile ? "text-[12px] leading-4" : "text-xs")}>{displayHeadline}</p>
+          <p className={cn("mt-0.5 flex items-center gap-1 text-(--li-muted)", mobile ? "text-[12px] leading-4" : "text-xs")}>
             Now <span aria-hidden>•</span> <Earth className="size-3" aria-label="Public" />
           </p>
         </div>
         <Ellipsis className="size-5 shrink-0 text-(--li-muted)" aria-hidden />
       </header>
 
-      <div className={cn("relative pt-2 pb-2", mobile ? "px-3" : "px-4")}>
+      <div className="relative px-4 pt-2 pb-2">
         {content.trim() ? (
           <>
             <div
               ref={textRef}
               className={cn(
                 "break-words whitespace-pre-wrap",
-                mobile ? "text-[13px] leading-[18px]" : "text-sm leading-5",
-                !expanded && (mobile ? "max-h-[54px] overflow-hidden" : "max-h-[60px] overflow-hidden"),
+                "text-sm leading-5",
+                // Three lines before "…more", on the phone and the desktop feed alike.
+                !expanded && "max-h-[60px] overflow-hidden",
               )}
             >
               <RichText text={content} />
@@ -189,7 +190,7 @@ export function LinkedInPreview({ content, name, headline, avatarUrl, images, de
                 onClick={() => setExpanded(true)}
                 className={cn(
                   "absolute bottom-2 pl-6 text-(--li-muted) [background:linear-gradient(to_right,transparent,var(--li-card)_1.25rem)] hover:text-(--li-link) hover:underline",
-                  mobile ? "right-3 text-[13px] leading-[18px]" : "right-4 text-sm leading-5",
+                  "right-4 text-sm leading-5",
                 )}
               >
                 …more
@@ -199,37 +200,37 @@ export function LinkedInPreview({ content, name, headline, avatarUrl, images, de
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
-                className={cn("mt-1 text-(--li-muted) hover:text-(--li-link) hover:underline", mobile ? "text-[13px]" : "text-sm")}
+                className="mt-1 text-sm text-(--li-muted) hover:text-(--li-link) hover:underline"
               >
                 show less
               </button>
             ) : null}
           </>
         ) : (
-          <p className={cn("text-(--li-faint) italic", mobile ? "text-[13px]" : "text-sm")}>Your caption shows here.</p>
+          <p className="text-sm text-(--li-faint) italic">Your caption shows here.</p>
         )}
       </div>
 
       <ImageGrid images={images} />
 
-      <div className={cn("flex items-center justify-between gap-3 text-(--li-muted)", mobile ? "px-3 py-2 text-[11px]" : "px-4 py-2 text-xs")} aria-hidden>
+      <div className={cn("flex items-center justify-between gap-3 text-(--li-muted)", mobile ? "px-4 py-2 text-[12px]" : "px-4 py-2 text-xs")} aria-hidden>
         <span className="flex items-center gap-1.5">
           <ReactionBadges size={mobile ? "sm" : "md"} /> 84
         </span>
         <span>74 comments · 4 reposts</span>
       </div>
 
-      <div className={cn("border-t border-(--li-border)", mobile ? "mx-3" : "mx-4")} />
-      <div className={cn("flex items-center justify-between", mobile ? "px-2 py-1" : "px-3 py-1")} aria-hidden>
+      <div className="mx-4 border-t border-(--li-border)" />
+      <div className={cn("flex items-center justify-between", mobile ? "px-3 py-0.5" : "px-3 py-1")} aria-hidden>
         {actions.map(({ icon: Icon, label }) => (
           <span
             key={label}
             className={cn(
               "flex items-center rounded font-semibold text-(--li-muted)",
-              mobile ? "gap-1 px-1.5 py-2.5 text-[11px]" : "gap-1.5 px-2 py-3 text-sm sm:px-3",
+              mobile ? "flex-col gap-1 px-2 py-2 text-[12px] leading-none" : "gap-1.5 px-2 py-3 text-sm sm:px-3",
             )}
           >
-            <Icon className={mobile ? "size-4" : "size-5"} strokeWidth={1.75} />
+            <Icon className="size-5" strokeWidth={1.75} />
             <span className={mobile ? "" : "hidden min-[420px]:inline"}>{label}</span>
           </span>
         ))}
