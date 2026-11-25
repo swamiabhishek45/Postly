@@ -1,6 +1,7 @@
 import {
   EVENT_TYPE_LABELS,
   LANGUAGE_LABELS,
+  POST_LENGTH_WORDS,
   type PostFormat,
   type PostFormValues,
   type PostLength,
@@ -15,9 +16,9 @@ export interface PromptContext {
 }
 
 const LENGTH_GUIDE: Record<PostLength, string> = {
-  short: "Short: 50 to 110 words (roughly 300 to 700 characters). One idea, 2 to 3 short paragraphs.",
-  medium: "Medium: 120 to 220 words (roughly 700 to 1400 characters). 3 to 5 short paragraphs.",
-  long: "Long: 230 to 380 words (roughly 1400 to 2500 characters). 5 to 8 short paragraphs. Never exceed 2700 characters.",
+  short: `Short: about ${POST_LENGTH_WORDS.short} words (90 to 110 words, hashtags not counted). One idea, 2 to 4 short paragraphs.`,
+  medium: `Medium: about ${POST_LENGTH_WORDS.medium} words (225 to 275 words, hashtags not counted). 4 to 6 short paragraphs.`,
+  long: `Long: about ${POST_LENGTH_WORDS.long} words (360 to 440 words, hashtags not counted). 6 to 10 short paragraphs. Never exceed 2800 characters in total; if the language needs more characters per word, stay nearer 360 words.`,
 };
 
 const STYLE_GUIDE: Record<WritingStyle, string> = {
@@ -60,7 +61,7 @@ NON-NEGOTIABLE RULES
 12. End naturally: a reflection, a thank-you, a forward-looking line, or the user's call to action. Do not end with a generic question just to drive engagement.
 13. Never include URLs, email addresses or phone numbers unless the user's additional instructions ask for them.${avoid.length ? `\n14. The user never wants these words or phrases: ${avoid.map((p) => `"${p}"`).join(", ")}. Do not use them.` : ""}
 
-If the input is thin, write a shorter, honest post rather than padding it.`;
+Reach the length target with more of the user's own specifics (moments, people, learnings), never with filler. If the input is too thin to reach it honestly, write a shorter post rather than inventing or padding.`;
 }
 
 function section(title: string, value: string | string[] | undefined): string | null {

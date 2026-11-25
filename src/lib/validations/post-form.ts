@@ -64,10 +64,17 @@ export const WRITING_STYLE_LABELS: Record<WritingStyle, string> = {
   storytelling: "Storytelling",
 };
 
+/** The word count each length aims for. */
+export const POST_LENGTH_WORDS: Record<PostLength, number> = {
+  short: 100,
+  medium: 250,
+  long: 400,
+};
+
 export const POST_LENGTH_LABELS: Record<PostLength, string> = {
-  short: "Short",
-  medium: "Medium",
-  long: "Long",
+  short: `Short · ${POST_LENGTH_WORDS.short} words`,
+  medium: `Medium · ${POST_LENGTH_WORDS.medium} words`,
+  long: `Long · ${POST_LENGTH_WORDS.long} words`,
 };
 
 export const TONE_LABELS: Record<Tone, string> = {
