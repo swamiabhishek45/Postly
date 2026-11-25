@@ -15,11 +15,67 @@ export interface PromptContext {
   avoidPhrases: string[];
 }
 
-const LENGTH_GUIDE: Record<PostLength, string> = {
-  short: `Short: about ${POST_LENGTH_WORDS.short} words (90 to 110 words, hashtags not counted). One idea, 2 to 4 short paragraphs.`,
-  medium: `Medium: about ${POST_LENGTH_WORDS.medium} words (225 to 275 words, hashtags not counted). 4 to 6 short paragraphs.`,
-  long: `Long: about ${POST_LENGTH_WORDS.long} words (360 to 440 words, hashtags not counted). 6 to 10 short paragraphs. Never exceed 2800 characters in total; if the language needs more characters per word, stay nearer 360 words.`,
+/** The accepted word range for a length: the target, give or take 10%. Hashtags don't count. */
+export function lengthRange(length: PostLength): { target: number; min: number; max: number } {
+  const target = POST_LENGTH_WORDS[length];
+  return { target, min: Math.round(target * 0.9), max: Math.round(target * 1.1) };
+}
+
+/**
+ * Whether a post's word count is far enough from the target to rewrite it.
+ * Looser than the range the prompt asks for, so near misses aren't sent back.
+ */
+export function needsLengthFix(words: number, range: { min: number; max: number }): boolean {
+  return words < range.min * 0.92 || words > range.max * 1.08;
+}
+
+const PARAGRAPHS: Record<PostLength, string> = {
+  short: "One main idea, roughly 4 to 6 short paragraphs.",
+  medium: "Roughly 8 to 12 short paragraphs.",
+  long: "Roughly 12 to 18 short paragraphs. Never exceed 2800 characters in total.",
 };
+
+function lengthGuide(length: PostLength): string {
+  const { target, min, max } = lengthRange(length);
+  return `about ${target} words: at least ${min} and at most ${max} words in the post body, hashtags not counted. ${PARAGRAPHS[length]}`;
+}
+
+/** How to reach a word target without inventing anything. */
+const DEPTH_GUIDE = `Reach the word target by going deeper into what the user gave you, never by inventing facts and never with filler sentences that say nothing. Ways to add honest depth:
+- Slow down on the moments and details in the input: what it was like to be there, what stood out, what they noticed.
+- Explain why it mattered to the user, what it changed in how they think, and what they will do differently or take forward.
+- Expand each learning, highlight and thank-you into its own short paragraph with the reason behind it.
+- Add a reflection a reader could use (for example, why showing up to events like this is worth it), framed as the user's own view.
+These are the user's reflections on their own experience, not new facts: no new events, people, quotes, numbers, outcomes or roles.
+Every added paragraph must say something new. Depth comes from reasons and specifics, never from rephrasing an earlier point or guessing.`;
+
+/** Kept in one place so generation, refining and length fixes all ask for the same layout. */
+const LAYOUT_RULE = "Keep the layout: short paragraphs of 1 to 2 sentences, one clear point each, with a blank line between them.";
+
+const WRITING_STYLE = `WRITING STYLE
+- Use natural, conversational language with simple but professional vocabulary.
+- Keep paragraphs short, usually 1 to 2 sentences, with a blank line between them, because LinkedIn is read on phones.
+- Give each paragraph one clear point. Break long explanations into smaller paragraphs.
+- Use a standalone one-sentence paragraph for an important insight, so it stands out. Save this for the few lines that matter most.
+- Write full sentences. Cut unnecessary adjectives and filler words.
+- Never repeat the same idea in different words. Each paragraph must add something the reader hasn't seen yet.
+- Keep a natural reading rhythm: mix one- and two-sentence paragraphs, and short and longer sentences.
+
+AVOID THESE PATTERNS (they make a post read as AI-written)
+- Stacks of fragments for drama, such as "No big storyline. No dramatic reveal. Just a meetup.", and one-word lines such as "Simple." or "Honestly."
+- Sentences about the post itself, such as "That is the honest version.", "Here's the thing." or "Let me explain."
+- Guesses about things the input doesn't say, such as "It sounds like…" or "I imagine…".
+- Restating the hook or the central idea again in new words.
+
+CONTRAST AND MEMORABLE LINES
+- Use contrast when it strengthens the message: set what someone might expect against what the user actually found. Put each half on its own line in the same paragraph, for example:
+  "It's not about writing more code.
+  It's about solving the right problem."
+  "The advantage isn't moving faster.
+  It's learning faster."
+  These examples show the shape only. Never reuse their wording or topic.
+- Write one memorable statement that sums up the central idea, as its own paragraph, near the end or right after the hook.
+- Do not manufacture artificial contrasts. Use at most one or two per post, and only when the input supports both sides. Never contrast with something nobody believed.`;
 
 const STYLE_GUIDE: Record<WritingStyle, string> = {
   formal: "Formal: complete sentences, measured vocabulary, no slang, restrained enthusiasm.",
@@ -55,13 +111,19 @@ NON-NEGOTIABLE RULES
 6. Do not use em dashes (—) anywhere. Use commas, full stops or parentheses instead.
 7. Avoid generic AI openings and filler, including: ${CLICHE_OPENERS.map((p) => `"${p}"`).join(", ")}, "I'm thrilled to announce" (unless the user is genuinely announcing something), "delighted", "game-changer", "synergy", "leverage" (as a verb), "unlock", "journey" (unless literal), "deep dive", "a testament to".
 8. Avoid corporate language, repetition and sentences that say nothing. Every sentence must carry a specific detail, feeling or takeaway from the input.
-9. Keep paragraphs short (1 to 3 sentences) with a blank line between them, because LinkedIn is read on phones.
-10. Preserve the user's voice. Reuse their own phrasing where it is vivid.
-11. The opening hook must be specific to this experience and make a reader want to tap "see more". No questions like "Have you ever...?" unless the input supports it.
-12. End naturally: a reflection, a thank-you, a forward-looking line, or the user's call to action. Do not end with a generic question just to drive engagement.
-13. Never include URLs, email addresses or phone numbers unless the user's additional instructions ask for them.${avoid.length ? `\n14. The user never wants these words or phrases: ${avoid.map((p) => `"${p}"`).join(", ")}. Do not use them.` : ""}
+9. Preserve the user's voice. Reuse their own phrasing where it is vivid.
+10. The hook is line 1. It must be specific to this experience and make a reader want to tap "see more":
+   - One idea per hook. If it needs a comma splice to hold together, it is two ideas: keep the stronger one.
+   - Line 2 is not a hook, it is the payoff of line 1. Never waste it on setup.
+   - No question marks in line 1 unless the question is specific enough that only this user could ask it. Never "Have you ever...?".
+   - Numbers beat adjectives: "$4,200" beats "a lot of money" every time. Use only numbers that appear in the user's input; never invent one to sound specific.
+   - If the hook would work with any other person's name on it, it is not their hook. Anchor it in a detail only this user has.
+11. End naturally: a reflection, a thank-you, a forward-looking line, or the user's call to action. Do not end with a generic question just to drive engagement.
+12. Never include URLs, email addresses or phone numbers unless the user's additional instructions ask for them.${avoid.length ? `\n13. The user never wants these words or phrases: ${avoid.map((p) => `"${p}"`).join(", ")}. Do not use them.` : ""}
 
-Reach the length target with more of the user's own specifics (moments, people, learnings), never with filler. If the input is too thin to reach it honestly, write a shorter post rather than inventing or padding.`;
+${WRITING_STYLE}
+
+${DEPTH_GUIDE}`;
 }
 
 function section(title: string, value: string | string[] | undefined): string | null {
@@ -124,7 +186,7 @@ function preferenceBlock(form: PostFormValues): string {
     ...(format ? [`Post format (every variation uses this shape, in its own voice): ${format}`] : []),
     `Base writing style (applies to all variations): ${STYLE_GUIDE[p.style]}`,
     `Tone: ${TONE_GUIDE[p.tone]}`,
-    `Length: ${LENGTH_GUIDE[p.length]}`,
+    `Length: ${lengthGuide(p.length)}`,
     `Language: ${LANGUAGE_LABELS[p.language]}. ${LANGUAGE_GUIDE[p.language]}`,
     p.emojis
       ? "Emojis: allowed, but sparingly (0 to 3 per post), only where they add meaning. Never start every line with one."
@@ -140,6 +202,7 @@ function preferenceBlock(form: PostFormValues): string {
 
 export function buildGenerationPrompt(form: PostFormValues): string {
   const instructions = form.experience.instructions.trim();
+  const range = lengthRange(form.preferences.length);
   return `Write three LinkedIn post variations about the experience below.
 
 <facts>
@@ -165,6 +228,8 @@ For each variation return:
 - hook: the exact opening line of the post
 - post: the complete post body, starting with the hook, without hashtags
 - hashtags: as instructed above
+
+LENGTH IS A HARD REQUIREMENT: every post body must be ${range.min} to ${range.max} words, even when the facts are brief. Count the words of each post before you answer and keep writing (with honest depth, as described in the rules) until it is in range.
 
 All three must follow the preferences and rules, use only facts from <facts>, and each must stand on its own.`;
 }
@@ -232,7 +297,8 @@ Task: ${REFINE_ACTIONS[action].instruction}
 
 Constraints:
 - Edit only. Do not add any facts, names, numbers, events or claims that are not already in the post.
-- Keep the same language, first-person voice and paragraph spacing style.
+- Keep the same language and first-person voice.
+- ${LAYOUT_RULE}
 - ${emojis ? "Keep emoji use sparing." : "Do not use emojis."}
 - ${hashtags ? "If the post ends with a line of hashtags, keep that line exactly as it is." : "Do not add hashtags."}
 - No em dashes.
@@ -258,4 +324,35 @@ RULES
 - In between, one idea per slide. Use "list" for a set of tips, steps or highlights; "quote" only for words the post itself quotes or a line from it worth repeating; "stat" only for a number that appears in the post; otherwise "point".
 - Slides are read on phones: short headlines, no paragraphs, no hashtags, no emojis unless the post uses them, no em dashes.
 - Write in the same language as the post. Keep names and technical terms exactly as written.`;
+}
+
+/**
+ * Bring a generated post back into its word range. The facts go along so the
+ * rewrite can add depth from the user's own input rather than invent it.
+ */
+export function buildLengthFixPrompt({ form, post, words }: { form: PostFormValues; post: string; words: number }): string {
+  const { target, min, max } = lengthRange(form.preferences.length);
+  const longer = words < min;
+  return `The LinkedIn post below is ${words} words. It must be ${min} to ${max} words (aim for ${target}), not counting hashtags.
+
+Rewrite it to that length.
+${
+  longer
+    ? `- Make it longer by adding depth from <facts> and the user's reflections on them, as the rules describe. Do not repeat yourself or add empty sentences.`
+    : `- Make it shorter by cutting the least specific sentences first.`
+}
+- Keep the hook, the voice, the structure, the language and every name and thank-you.
+- ${LAYOUT_RULE}
+- Use only facts from <facts>. No new events, people, quotes, numbers, outcomes or roles.
+- ${form.preferences.emojis ? "Keep emoji use sparing." : "Do not use emojis."}
+- No hashtags and no em dashes.
+- Return the complete post body in the post field, with nothing else.
+
+<facts>
+${buildFactSheet(form)}
+</facts>
+
+<post>
+${post}
+</post>`;
 }

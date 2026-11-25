@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/errors";
 import {
   composePost,
   countCharacters,
+  countWords,
   normalizeHashtags,
   sanitizeGeneratedPost,
   splitTrailingHashtags,
@@ -13,11 +14,25 @@ import {
 import type { PostFormValues } from "@/lib/validations/post-form";
 import { VARIATION_KEYS, type GenerationResult, type PostVariation } from "@/types";
 import { blankSlide, MAX_SLIDES, type CarouselSlide } from "@/lib/carousel/types";
-import { buildCarouselPrompt, buildGenerationPrompt, buildRefinePrompt, buildSystemInstructions, type RefineAction } from "./prompts";
+import {
+  buildCarouselPrompt,
+  buildGenerationPrompt,
+  buildLengthFixPrompt,
+  buildRefinePrompt,
+  buildSystemInstructions,
+  lengthRange,
+  needsLengthFix,
+  type RefineAction,
+} from "./prompts";
 import { carouselOutputSchema, generationOutputSchema, refineOutputSchema } from "./schemas";
 
 const GENERATION_TIMEOUT_MS = 90_000;
 const REFINE_TIMEOUT_MS = 45_000;
+/** Generation and any length fixes must finish inside the route's 120 s limit. */
+const GENERATION_BUDGET_MS = 112_000;
+/** Don't start a length fix with less time than this left. */
+const MIN_FIX_MS = 12_000;
+
 
 function getModel() {
   const { apiKey, model } = openAIEnv();
@@ -36,11 +51,13 @@ export async function generateVariations(
   options: { avoidPhrases: string[]; signal?: AbortSignal },
 ): Promise<GenerationResult> {
   const { model, modelId } = getModel();
+  const startedAt = Date.now();
+  const instructions = buildSystemInstructions({ avoidPhrases: options.avoidPhrases });
 
   try {
     const result = await generateText({
       model,
-      instructions: buildSystemInstructions({ avoidPhrases: options.avoidPhrases }),
+      instructions,
       prompt: buildGenerationPrompt(form),
       output: Output.object({ schema: generationOutputSchema }),
       maxRetries: 2,
@@ -50,24 +67,52 @@ export async function generateVariations(
     const output = result.output;
 
     const { emojis, hashtags: hashtagsEnabled } = form.preferences;
+    const range = lengthRange(form.preferences.length);
 
-    const variations: PostVariation[] = VARIATION_KEYS.map((key) => {
-      const raw = output[key];
-      // Move any hashtags the model left in the body into the hashtag list.
-      const { body, hashtags: inline } = splitTrailingHashtags(raw.post);
-      const hashtags = hashtagsEnabled ? normalizeHashtags([...raw.hashtags, ...inline]) : [];
-      const cleanBody = sanitizeGeneratedPost(body, { emojis });
-      const content = composePost(cleanBody, hashtags);
-      return {
-        key,
-        title: raw.title.trim() || key,
-        hook: sanitizeGeneratedPost(raw.hook, { emojis }),
-        original: content,
-        content,
-        hashtags,
-        characterCount: countCharacters(content),
-      };
-    });
+    // Models count words badly, so measure each post and rewrite the ones that miss the range.
+    const fixLength = async (body: string): Promise<string> => {
+      const words = countWords(body);
+      const timeLeft = GENERATION_BUDGET_MS - (Date.now() - startedAt);
+      if (!needsLengthFix(words, range) || timeLeft < MIN_FIX_MS) return body;
+      try {
+        const fixed = await generateText({
+          model,
+          instructions,
+          prompt: buildLengthFixPrompt({ form, post: body, words }),
+          output: Output.object({ schema: refineOutputSchema }),
+          maxRetries: 1,
+          timeout: Math.min(REFINE_TIMEOUT_MS, timeLeft),
+          abortSignal: options.signal,
+        });
+        const candidate = splitTrailingHashtags(sanitizeGeneratedPost(fixed.output.post, { emojis })).body;
+        // Keep whichever version is closer to the target.
+        return Math.abs(countWords(candidate) - range.target) < Math.abs(words - range.target) ? candidate : body;
+      } catch (error) {
+        if (options.signal?.aborted) throw error;
+        console.warn("[ai] length fix failed, keeping the original", error instanceof Error ? error.message : error);
+        return body;
+      }
+    };
+
+    const variations: PostVariation[] = await Promise.all(
+      VARIATION_KEYS.map(async (key) => {
+        const raw = output[key];
+        // Move any hashtags the model left in the body into the hashtag list.
+        const { body, hashtags: inline } = splitTrailingHashtags(raw.post);
+        const hashtags = hashtagsEnabled ? normalizeHashtags([...raw.hashtags, ...inline]) : [];
+        const cleanBody = await fixLength(sanitizeGeneratedPost(body, { emojis }));
+        const content = composePost(cleanBody, hashtags);
+        return {
+          key,
+          title: raw.title.trim() || key,
+          hook: sanitizeGeneratedPost(raw.hook, { emojis }),
+          original: content,
+          content,
+          hashtags,
+          characterCount: countCharacters(content),
+        };
+      }),
+    );
 
     return {
       centralMessage: output.centralMessage.trim(),

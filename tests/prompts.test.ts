@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildFactSheet, buildGenerationPrompt, buildRefinePrompt, buildSystemInstructions } from "@/lib/ai/prompts";
+import {
+  buildFactSheet,
+  buildGenerationPrompt,
+  buildLengthFixPrompt,
+  buildRefinePrompt,
+  buildSystemInstructions,
+  lengthRange,
+  needsLengthFix,
+} from "@/lib/ai/prompts";
 import { emptyPostForm, hydratePostForm, postFormSchema } from "@/lib/validations/post-form";
 import { draftInputSchema } from "@/lib/validations/draft";
 
@@ -102,5 +110,77 @@ describe("validation", () => {
       images: [{ id: "1", name: "x", dataUrl: "data:text/html;base64,PHNjcmlwdD4=" }],
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("post length", () => {
+  it("targets 100, 250 and 400 words, give or take 10%", () => {
+    expect(lengthRange("short")).toEqual({ target: 100, min: 90, max: 110 });
+    expect(lengthRange("medium")).toEqual({ target: 250, min: 225, max: 275 });
+    expect(lengthRange("long")).toEqual({ target: 400, min: 360, max: 440 });
+  });
+
+  it("puts the selected word range in the generation prompt as a requirement", () => {
+    const form = sampleForm();
+    form.preferences.length = "long";
+    const prompt = buildGenerationPrompt(form);
+    expect(prompt).toContain("at least 360 and at most 440 words");
+    expect(prompt).toContain("every post body must be 360 to 440 words");
+  });
+
+  it("no longer tells the model to write a shorter post when the input is thin", () => {
+    expect(buildSystemInstructions({ avoidPhrases: [] })).not.toMatch(/write a shorter post/i);
+  });
+
+  it("only rewrites posts that clearly miss the range", () => {
+    const range = lengthRange("long");
+    expect(needsLengthFix(146, range)).toBe(true);
+    expect(needsLengthFix(340, range)).toBe(false);
+    expect(needsLengthFix(400, range)).toBe(false);
+    expect(needsLengthFix(520, range)).toBe(true);
+  });
+
+  it("asks for a longer rewrite grounded in the user's facts", () => {
+    const form = sampleForm();
+    form.preferences.length = "long";
+    const prompt = buildLengthFixPrompt({ form, post: "I went to Cafe Compute.", words: 146 });
+    expect(prompt).toContain("is 146 words");
+    expect(prompt).toContain("must be 360 to 440 words");
+    expect(prompt).toContain("Make it longer");
+    expect(prompt).toContain("Cafe Compute");
+  });
+});
+
+describe("writing style", () => {
+  const system = buildSystemInstructions({ avoidPhrases: [] });
+
+  it("asks for short paragraphs with one point each, not one sentence per line", () => {
+    expect(system).toContain("Keep paragraphs short, usually 1 to 2 sentences");
+    expect(system).toContain("one clear point");
+    expect(system).toContain("Never repeat the same idea in different words");
+    expect(system).not.toContain("every sentence goes on its own line");
+  });
+
+  it("bans the fragment stacks and filler that made posts look AI-written", () => {
+    expect(system).toContain("Stacks of fragments for drama");
+    expect(system).toContain("Sentences about the post itself");
+    expect(system).toContain("Guesses about things the input doesn't say");
+  });
+
+  it("allows real contrast but not manufactured contrast", () => {
+    expect(system).toContain("Use contrast when it strengthens the message");
+    expect(system).toContain("Do not manufacture artificial contrasts");
+    expect(system).toContain("memorable statement that sums up the central idea");
+  });
+
+  it("includes the hook rules, with numbers limited to the user's own", () => {
+    expect(system).toContain("One idea per hook");
+    expect(system).toContain("Line 2 is not a hook, it is the payoff of line 1");
+    expect(system).toContain("Use only numbers that appear in the user's input");
+  });
+
+  it("keeps the same layout when refining or fixing length", () => {
+    expect(buildRefinePrompt({ action: "shorter", content: "A post.", emojis: false, hashtags: false })).toContain("short paragraphs of 1 to 2 sentences");
+    expect(buildLengthFixPrompt({ form: sampleForm(), post: "A post.", words: 3 })).toContain("short paragraphs of 1 to 2 sentences");
   });
 });
