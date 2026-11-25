@@ -50,7 +50,7 @@ export function databaseError(action: string, error: PostgrestLikeError): never 
     throw new ApiError(
       503,
       "DATABASE_ERROR",
-      `Couldn't ${action}: Supabase didn't accept your Clerk sign-in. In Supabase → Authentication → Sign In / Providers → Third-Party Auth, add Clerk with your Clerk domain, and activate the Supabase integration in the Clerk dashboard.`,
+      `Couldn't ${action}: Supabase didn't accept your Clerk sign-in. In Supabase → Authentication → Sign In / Providers → Third-Party Auth, add Clerk with your Clerk domain, and activate the Supabase integration in the Clerk dashboard (it adds the role: "authenticated" claim to session tokens; without it Supabase treats you as signed out).`,
     );
   }
   throw new ApiError(503, "DATABASE_ERROR", `Couldn't ${action}. Check your connection and try again.`);
