@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | "VALIDATION_FAILED"
   | "UNAUTHORIZED"
   | "NOT_FOUND"
+  | "CONFLICT"
   | "RATE_LIMITED"
   | "NOT_CONFIGURED"
   | "AI_ERROR"

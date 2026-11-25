@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { ArrowRight, FileText, PenLine, Sparkles } from "lucide-react";
+import { format } from "date-fns";
+import { ArrowRight, CalendarClock, FileText, PenLine, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApp } from "@/components/providers/app-provider";
@@ -43,6 +44,11 @@ export function Dashboard() {
     drafts.data
       ?.filter((d) => d.generatedVariations.length > 0 && d.generatedAt)
       .sort((a, b) => (b.generatedAt ?? "").localeCompare(a.generatedAt ?? ""))
+      .slice(0, 3) ?? [];
+  const upcoming =
+    drafts.data
+      ?.filter((d) => d.status === "scheduled" && d.scheduledAt)
+      .sort((a, b) => a.scheduledAt!.localeCompare(b.scheduledAt!))
       .slice(0, 3) ?? [];
 
   return (
@@ -146,7 +152,40 @@ export function Dashboard() {
           </section>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
+          {upcoming.length ? (
+            <section aria-labelledby="upcoming">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 id="upcoming" className="text-sm font-medium">
+                  Upcoming
+                </h2>
+                <Link href="/calendar" className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+                  Calendar <ArrowRight className="size-3" />
+                </Link>
+              </div>
+              <ul className="divide-y rounded-xl border bg-card">
+                {upcoming.map((draft) => (
+                  <li key={draft.id}>
+                    <Link
+                      href={`/create?draft=${draft.id}`}
+                      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                    >
+                      <span className="flex size-9 shrink-0 flex-col items-center justify-center rounded-md bg-brand-soft text-brand dark:bg-brand/20 dark:text-blue-200">
+                        <span className="text-[10px] leading-none font-medium uppercase">{format(new Date(draft.scheduledAt!), "MMM")}</span>
+                        <span className="text-sm leading-tight font-semibold">{format(new Date(draft.scheduledAt!), "d")}</span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{draft.title}</span>
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <CalendarClock className="size-3" /> {format(new Date(draft.scheduledAt!), "EEE, HH:mm")}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <SetupChecklist />
           <section aria-labelledby="quick-start">
             <div className="mb-3 flex items-center justify-between">

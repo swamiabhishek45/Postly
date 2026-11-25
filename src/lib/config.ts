@@ -33,6 +33,31 @@ export function openAIEnv() {
 }
 
 /**
+ * Scheduled posts are published by the server while the user is away, so it
+ * needs database access that doesn't depend on a signed-in session (the secret
+ * key bypasses row-level security; it never leaves the server) plus Clerk to
+ * read each user's LinkedIn token.
+ */
+export function schedulerEnv() {
+  const { url } = supabaseEnv();
+  const secretKey = read("SUPABASE_SECRET_KEY") ?? read("SUPABASE_SERVICE_ROLE_KEY");
+  const missing: string[] = [];
+  if (!url) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!secretKey) missing.push("SUPABASE_SECRET_KEY");
+  if (!read("CLERK_SECRET_KEY")) missing.push("CLERK_SECRET_KEY");
+  return {
+    url,
+    secretKey,
+    /** Protects /api/cron/publish-scheduled. Optional: the built-in timer doesn't need it. */
+    cronSecret: read("CRON_SECRET"),
+    /** Set SCHEDULER=off to disable the built-in timer (e.g. when an external cron calls the endpoint). */
+    timerEnabled: read("SCHEDULER") !== "off",
+    missing,
+    configured: missing.length === 0,
+  };
+}
+
+/**
  * LinkedIn sign-in and publishing go through Clerk: Clerk runs the OAuth flow with
  * your LinkedIn app's credentials and stores the access token. The server only
  * needs Clerk's secret key to read that token.

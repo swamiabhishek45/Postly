@@ -64,13 +64,23 @@ The dashboard's **Finish setting up** card and **Settings → Integrations** sho
 ### 4. Supabase (cloud storage)
 
 1. Create a project at supabase.com.
-2. In **Project Settings → API keys**, copy the URL and the publishable key into `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. No secret key is needed.
+2. In **Project Settings → API keys**, copy the URL and the publishable key into `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Only scheduled posts (step 5) need the secret key.
 3. Apply the schema: run the files in `supabase/migrations/` in order in the SQL editor, or use `supabase db push`.
 4. Let Supabase trust Clerk sign-ins:
    - In the Clerk dashboard, activate the **Supabase integration** (this adds the `role: "authenticated"` claim to session tokens) and copy your Clerk domain.
    - In Supabase, go to **Authentication → Sign In / Providers → Third-Party Auth**, add **Clerk**, and paste that domain.
 
    Without this, database calls fail with a message pointing here.
+
+### 5. Scheduled posts
+
+Scheduling needs Supabase (step 4), because the server publishes while you're away and can't reach drafts stored in a browser.
+
+1. Run `supabase/migrations/0003_scheduled_posts.sql` (included in step 4 if you ran every migration).
+2. Set `SUPABASE_SECRET_KEY` (**server only**, Project Settings → API keys → secret key). The scheduler has no signed-in user, so it uses this key and filters every query by user id itself.
+3. Restart the server. It logs `[scheduler] checking for scheduled posts every minute`.
+
+On a long-running server (`next dev`, `next start`, Docker, a VPS) that's all: a timer started from `src/instrumentation.ts` checks every minute. On serverless hosts like Vercel the timer can't run, so call `GET /api/cron/publish-scheduled` every minute with `Authorization: Bearer $CRON_SECRET` (see Deployment).
 
 > LinkedIn product access is granted in the Developer Portal, not by this app. If the scopes aren't approved, the OAuth screen or the publish call will fail, and the app shows LinkedIn's reason.
 
@@ -110,6 +120,13 @@ Generated variations are saved as a draft automatically, so AI output is never l
 - **Tokens:** the server reads the token with `clerkClient().users.getUserOauthAccessToken(userId, "linkedin_oidc")` when publishing. Tokens are never sent to the browser or stored in this app's database. Disconnect LinkedIn from the account menu (**Manage account → Connected accounts**).
 - **Publishing:** `POST /api/publish` requires `confirmed: true`, which comes from the checkbox in the publish dialog. It calls `POST https://api.linkedin.com/rest/posts` with `LinkedIn-Version` and `X-Restli-Protocol-Version: 2.0.0`. Text is converted to LinkedIn's "little text" format: reserved characters are escaped and hashtags become `{hashtag|\#|tag}`, which stops posts being silently truncated. Expired or revoked tokens (401) prompt a reconnect. Permission (403), duplicate-content, rate-limit and version errors each get a specific message. Failed attempts are recorded in history.
 - **Simulation:** only when LinkedIn env vars are missing, and only when explicitly requested. The server refuses to simulate once LinkedIn is configured.
+
+### Scheduling
+
+- **Schedule** in the editor or on **Calendar** picks a date and time (your local timezone, stored as UTC). The server checks the text, photos and LinkedIn permission right away, so problems surface while you're there, not at posting time. Edits saved after scheduling are what gets posted.
+- **Publishing:** every minute the scheduler claims due drafts with a conditional update (`scheduled` → `publishing`), so a post is published once even if the timer and a cron call overlap. It reads the user's LinkedIn token from Clerk, posts with photos, records the result in Published posts, and marks the draft `published`.
+- **Failures** (expired LinkedIn permission, rejected photo, LinkedIn error) put the draft back to `draft` with the reason. The calendar shows it in red with **Reschedule**. A post stuck in `publishing` for 10 minutes (crash or deploy mid-post) is never retried automatically, because it may already be live. It's returned to you with a note to check LinkedIn first.
+- **Calendar** shows scheduled, failed and published posts by day: titles on larger screens, coloured dots on phones. Pick a day to see its posts and schedule a ready draft on it.
 
 ### Images
 
@@ -156,6 +173,7 @@ tests/                Vitest unit tests
 2. Add every variable from `.env.example` in **Project → Settings → Environment Variables**. Use your Clerk **production** instance keys.
 3. Add the production Clerk instance's LinkedIn redirect URI to the LinkedIn app, and add the production Clerk domain to Supabase third-party auth.
 4. Deploy. Generation routes set `maxDuration` (120s for generate, 60s for refine).
+5. Scheduled posts: set `SUPABASE_SECRET_KEY` and `CRON_SECRET` (any long random string), then call `/api/cron/publish-scheduled` every minute. Vercel Cron sends `Authorization: Bearer $CRON_SECRET` automatically, for example `vercel.json` → `{ "crons": [{ "path": "/api/cron/publish-scheduled", "schedule": "* * * * *" }] }`. Per-minute crons need a Vercel Pro plan; Hobby allows only one run a day, so on Hobby use an external scheduler (such as cron-job.org or a GitHub Action) to call the URL with the same header.
 
 Note: the built-in rate limiter is in-memory per server instance. For strict quotas across instances, back it with Redis or Upstash.
 

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Check, CircleAlert, Loader2, Monitor, RefreshCw, Save, Send, Smartphone, Sparkles, X } from "lucide-react";
+import { format } from "date-fns";
+import { ArrowLeft, CalendarClock, Check, CircleAlert, Loader2, Monitor, RefreshCw, Save, Send, Smartphone, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { PostEditor } from "@/components/editor/post-editor";
 import { AIActions } from "@/components/editor/ai-actions";
 import { LinkedInPreview } from "@/components/preview/linkedin-preview";
 import { PublishDialog } from "@/components/linkedin/publish-dialog";
+import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
 import { TemplateIcon } from "@/components/templates/template-icon";
 import { useVariations } from "@/hooks/use-variations";
 import { useOAuthResult } from "@/hooks/use-oauth-result";
@@ -88,6 +90,9 @@ export function CreateStudio() {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState<string | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
 
@@ -132,6 +137,8 @@ export function CreateStudio() {
           setImages(draft.images);
           setDraftId(draft.id);
           setDraftStatus(draft.status);
+          setScheduledAt(draft.scheduledAt);
+          setScheduleError(draft.scheduleError);
           setCentralMessage(draft.centralMessage);
           setGeneratedAt(draft.generatedAt);
           variations.load(draft.generatedVariations, draft.selectedVariation ?? "professional");
@@ -161,6 +168,8 @@ export function CreateStudio() {
     setImages([]);
     setDraftId(null);
     setDraftStatus("draft");
+    setScheduledAt(null);
+    setScheduleError(null);
     setCentralMessage("");
     setGeneratedAt(null);
     variations.load([], "professional");
@@ -224,6 +233,8 @@ export function CreateStudio() {
           router.replace(`/create?draft=${saved.id}`, { scroll: false });
         }
         setDraftStatus(saved.status);
+        setScheduledAt(saved.scheduledAt);
+        setScheduleError(saved.scheduleError);
         setDirty(false);
         if (!options.silent) toast.success("Draft saved");
         return saved.id;
@@ -374,7 +385,12 @@ export function CreateStudio() {
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <h1 className="truncate text-base font-semibold">{eventName.trim() || "New post"}</h1>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
-              {saving ? (
+              {draftStatus === "scheduled" && scheduledAt ? (
+                <span className="flex items-center gap-1 font-medium text-brand">
+                  <CalendarClock className="size-3" /> Scheduled · {format(new Date(scheduledAt), "EEE d MMM, HH:mm")}
+                  {dirty ? <span className="font-normal text-muted-foreground"> · unsaved changes</span> : null}
+                </span>
+              ) : saving ? (
                 <>
                   <Loader2 className="size-3 animate-spin" /> Saving…
                 </>
@@ -415,6 +431,17 @@ export function CreateStudio() {
               {saving ? <Loader2 className="animate-spin" /> : <Save />}
               <span className="hidden sm:inline">Save draft</span>
             </Button>
+            {view === "write" && hasVariations && draftStatus !== "published" && draftStatus !== "publishing" ? (
+              <Button
+                variant="outline"
+                onClick={() => setScheduleOpen(true)}
+                disabled={generating || !current?.content.trim()}
+                aria-label={draftStatus === "scheduled" ? "Change schedule" : "Schedule"}
+              >
+                <CalendarClock />
+                <span className="hidden sm:inline">{draftStatus === "scheduled" ? "Change schedule" : "Schedule"}</span>
+              </Button>
+            ) : null}
             {view === "write" && hasVariations ? (
               <Button onClick={() => setPublishOpen(true)} disabled={generating || !current?.content.trim()}>
                 <Send />
@@ -562,6 +589,17 @@ export function CreateStudio() {
                 </div>
               ) : current ? (
                 <>
+                  {scheduleError && draftStatus === "draft" ? (
+                    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      <span className="min-w-0 break-words">
+                        <span className="font-medium">Scheduled publish failed{scheduledAt ? ` (${format(new Date(scheduledAt), "d MMM, HH:mm")})` : ""}:</span>{" "}
+                        {scheduleError}
+                      </span>
+                      <Button variant="outline" size="sm" onClick={() => setScheduleOpen(true)}>
+                        <CalendarClock /> Reschedule
+                      </Button>
+                    </div>
+                  ) : null}
                   {generateError ? (
                     <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
                       <span className="min-w-0 break-words">{generateError}</span>
@@ -685,6 +723,23 @@ export function CreateStudio() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ScheduleDialog
+        open={scheduleOpen}
+        onOpenChange={setScheduleOpen}
+        title={eventName.trim() || "This post"}
+        scheduledAt={draftStatus === "scheduled" ? scheduledAt : null}
+        prepare={async () => {
+          const id = dirty || !draftId ? await save({ silent: true }) : draftId;
+          return { draftId: id, content: current?.content ?? "" };
+        }}
+        returnTo={draftId ? `/create?draft=${draftId}` : "/create"}
+        onChange={(draft) => {
+          setDraftStatus(draft.status);
+          setScheduledAt(draft.scheduledAt);
+          setScheduleError(draft.scheduleError);
+        }}
+      />
 
       <PublishDialog
         open={publishOpen}

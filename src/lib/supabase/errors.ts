@@ -14,9 +14,24 @@ export function isMissingTable(error: PostgrestLikeError) {
   return error.code === "PGRST205" || error.code === "42P01" || /could not find the table|does not exist/i.test(error.message);
 }
 
+/**
+ * A missing column (Postgres 42703, PostgREST PGRST204) means the tables exist but a
+ * later migration hasn't been applied yet.
+ */
+export function isMissingColumn(error: PostgrestLikeError) {
+  return error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(error.message);
+}
+
 /** Log the real cause and throw a user-facing error that says what to do about it. */
 export function databaseError(action: string, error: PostgrestLikeError): never {
   console.error(`[db] ${action}:`, error.code ?? "", error.message);
+  if (isMissingColumn(error)) {
+    throw new ApiError(
+      503,
+      "DATABASE_ERROR",
+      `Couldn't ${action}: the database is missing a recent update. Run the newest SQL files in supabase/migrations (e.g. 0003_scheduled_posts.sql) in your Supabase project's SQL editor.`,
+    );
+  }
   if (isMissingTable(error)) {
     throw new ApiError(
       503,

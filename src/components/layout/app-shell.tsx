@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  CalendarDays,
   FileText,
   HardDrive,
   Home,
@@ -26,6 +27,7 @@ const NAV = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/create", label: "New Post", icon: PenLine },
   { href: "/drafts", label: "My Drafts", icon: FileText },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/published", label: "Published Posts", icon: Send },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/settings", label: "Settings", icon: Settings },

@@ -30,6 +30,7 @@ import { DraftCard } from "./draft-card";
 const FILTERS = [
   { value: "all", label: "All" },
   { value: "draft", label: "In progress" },
+  { value: "scheduled", label: "Scheduled" },
   { value: "published", label: "Published" },
 ] as const;
 
@@ -45,7 +46,7 @@ export function DraftsView() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (drafts.data ?? []).filter((d) => {
-      if (filter !== "all" && d.status !== filter) return false;
+      if (filter === "scheduled" ? d.status !== "scheduled" && d.status !== "publishing" : filter !== "all" && d.status !== filter) return false;
       if (!q) return true;
       return [d.title, d.eventName, d.finalContent, d.formData.experience.whatHappened].some((v) => v.toLowerCase().includes(q));
     });
@@ -111,7 +112,7 @@ export function DraftsView() {
               aria-checked={filter === f.value}
               onClick={() => setFilter(f.value)}
               className={cn(
-                "h-8 flex-1 rounded-md px-3 text-[13px] transition-colors sm:h-7 sm:flex-none",
+                "h-8 min-w-0 flex-1 truncate rounded-md px-1.5 text-[13px] transition-colors sm:h-7 sm:flex-none sm:px-3",
                 filter === f.value ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >

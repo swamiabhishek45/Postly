@@ -19,6 +19,9 @@ export interface DataStore {
   updateDraft(id: string, input: DraftInput): Promise<Draft>;
   deleteDraft(id: string): Promise<void>;
   duplicateDraft(id: string): Promise<Draft>;
+  /** Publish automatically at `scheduledAt` (ISO). `content` defaults to the draft's saved text. */
+  scheduleDraft(id: string, schedule: { scheduledAt: string; content?: string }): Promise<Draft>;
+  unscheduleDraft(id: string): Promise<Draft>;
   listPublished(): Promise<PublishedPost[]>;
   /** Persist a publish record returned by /api/publish. The server already does this in Supabase mode. */
   addPublished(post: PublishedPost): Promise<void>;
@@ -35,6 +38,8 @@ export function createRemoteStore(): DataStore {
     updateDraft: (id, input) => apiFetch(`/api/drafts/${id}`, { method: "PATCH", json: input }),
     deleteDraft: (id) => apiFetch(`/api/drafts/${id}`, { method: "DELETE" }),
     duplicateDraft: (id) => apiFetch(`/api/drafts/${id}/duplicate`, { method: "POST" }),
+    scheduleDraft: (id, schedule) => apiFetch(`/api/drafts/${id}/schedule`, { method: "PUT", json: schedule }),
+    unscheduleDraft: (id) => apiFetch(`/api/drafts/${id}/schedule`, { method: "DELETE" }),
     listPublished: () => apiFetch("/api/published", { cache: "no-store" }),
     addPublished: async () => {},
     getSettings: () => apiFetch("/api/settings", { cache: "no-store" }),
@@ -81,7 +86,13 @@ function summarize({ images, ...draft }: Draft): DraftSummary {
 }
 
 export function createLocalStore(): DataStore {
-  const drafts = () => read<Draft[]>(KEYS.drafts, []).map((d) => ({ ...d, formData: hydratePostForm(d.formData) }));
+  const drafts = () =>
+    read<Draft[]>(KEYS.drafts, []).map((d) => ({
+      ...d,
+      scheduledAt: d.scheduledAt ?? null,
+      scheduleError: d.scheduleError ?? null,
+      formData: hydratePostForm(d.formData),
+    }));
   const saveDrafts = (list: Draft[]) => write(KEYS.drafts, list);
 
   const store: DataStore = {
@@ -107,6 +118,8 @@ export function createLocalStore(): DataStore {
         finalContent: input.finalContent ?? "",
         images: input.images ?? [],
         status: input.status ?? "draft",
+        scheduledAt: null,
+        scheduleError: null,
         generatedAt: input.generatedAt ?? null,
         createdAt: now,
         updatedAt: now,
@@ -136,6 +149,16 @@ export function createLocalStore(): DataStore {
         title: `${source.title} (copy)`,
         status: "draft",
       });
+    },
+    async scheduleDraft() {
+      throw new ApiError(
+        503,
+        "NOT_CONFIGURED",
+        "Scheduling needs Supabase: drafts in local mode live in this browser, where the server can't publish them while you're away.",
+      );
+    },
+    async unscheduleDraft(id) {
+      return store.updateDraft(id, { status: "draft" });
     },
     async listPublished() {
       return read<PublishedPost[]>(KEYS.published, []).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));

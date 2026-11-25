@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Copy, ImageIcon, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { format } from "date-fns";
+import { CalendarClock, Copy, ImageIcon, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +16,18 @@ import { formatRelative, snippet } from "@/lib/format";
 import { EVENT_TYPE_LABELS } from "@/lib/validations/post-form";
 import { VARIATION_LABELS, type DraftSummary } from "@/types";
 
-export function DraftStatusBadge({ status, generated }: { status: DraftSummary["status"]; generated: boolean }) {
+export function DraftStatusBadge({ draft, generated }: { draft: DraftSummary; generated: boolean }) {
+  const { status, scheduledAt, scheduleError } = draft;
   if (status === "published") return <Badge className="bg-success/10 text-success hover:bg-success/10">Published</Badge>;
+  if (status === "publishing") return <Badge className="bg-brand-soft text-brand hover:bg-brand-soft">Publishing…</Badge>;
+  if (status === "scheduled" && scheduledAt) {
+    return (
+      <Badge className="bg-brand-soft text-brand hover:bg-brand-soft dark:bg-brand/20 dark:text-blue-200">
+        <CalendarClock /> {format(new Date(scheduledAt), "d MMM, HH:mm")}
+      </Badge>
+    );
+  }
+  if (scheduleError) return <Badge className="bg-destructive/10 text-destructive hover:bg-destructive/10">Schedule failed</Badge>;
   if (generated) return <Badge variant="secondary">Generated</Badge>;
   return <Badge variant="outline">Details only</Badge>;
 }
@@ -82,7 +93,7 @@ export function DraftCard({
       </p>
 
       <div className="mt-auto flex flex-wrap items-center gap-1.5">
-        <DraftStatusBadge status={draft.status} generated={generated} />
+        <DraftStatusBadge draft={draft} generated={generated} />
         {draft.selectedVariation ? <Badge variant="outline">{VARIATION_LABELS[draft.selectedVariation]}</Badge> : null}
         {draft.imageCount > 0 ? (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">

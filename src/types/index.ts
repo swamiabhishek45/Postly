@@ -36,7 +36,11 @@ export interface EventImage {
   dataUrl: string;
 }
 
-export type DraftStatus = "draft" | "published";
+/**
+ * draft → scheduled → publishing → published. A scheduled post that fails to
+ * publish returns to "draft" with `scheduleError` set.
+ */
+export type DraftStatus = "draft" | "scheduled" | "publishing" | "published";
 
 export interface Draft {
   id: string;
@@ -49,6 +53,10 @@ export interface Draft {
   finalContent: string;
   images: EventImage[];
   status: DraftStatus;
+  /** When the post is (or was) set to publish automatically. ISO timestamp. */
+  scheduledAt: string | null;
+  /** Why the last scheduled publish failed, if it did. */
+  scheduleError: string | null;
   generatedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -119,6 +127,8 @@ export interface AppConfig {
   storage: "supabase" | "local";
   ai: { configured: boolean; model: string };
   linkedin: { configured: boolean; missing: string[] };
+  /** The server can publish scheduled posts on its own. */
+  scheduling: { configured: boolean; missing: string[] };
   user: { id: string; name: string | null; email: string | null } | null;
 }
 

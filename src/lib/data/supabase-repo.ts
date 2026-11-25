@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS, DEFAULT_WRITING, draftTitle } from "./defaults";
  */
 
 const SUMMARY_COLUMNS =
-  "id, title, event_name, form_data, generated_variations, central_message, selected_variation, final_content, image_count, status, generated_at, created_at, updated_at";
+  "id, title, event_name, form_data, generated_variations, central_message, selected_variation, final_content, image_count, status, scheduled_at, schedule_error, generated_at, created_at, updated_at";
 
 type DraftRow = {
   id: string;
@@ -26,6 +26,8 @@ type DraftRow = {
   images?: Draft["images"] | null;
   image_count?: number | null;
   status: Draft["status"];
+  scheduled_at?: string | null;
+  schedule_error?: string | null;
   generated_at: string | null;
   created_at: string;
   updated_at: string;
@@ -45,6 +47,8 @@ function toSummary(row: DraftRow): DraftSummary {
     finalContent: row.final_content,
     imageCount: row.image_count ?? row.images?.length ?? 0,
     status: row.status,
+    scheduledAt: row.scheduled_at ?? null,
+    scheduleError: row.schedule_error ?? null,
     generatedAt: row.generated_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -141,6 +145,45 @@ export async function duplicateDraft(supabase: SupabaseClient, userId: string, i
     status: "draft",
     generatedAt: source.generatedAt,
   });
+}
+
+/**
+ * Schedule (or reschedule) a draft. The caller has already validated the time,
+ * the content and the LinkedIn connection. The text to post is stored as
+ * `final_content`, which later saves keep up to date.
+ */
+export async function scheduleDraft(
+  supabase: SupabaseClient,
+  userId: string,
+  id: string,
+  schedule: { scheduledAt: string; content: string },
+): Promise<Draft> {
+  const { data, error } = await supabase
+    .from("drafts")
+    .update({ status: "scheduled", scheduled_at: schedule.scheduledAt, final_content: schedule.content, schedule_error: null })
+    .eq("user_id", userId)
+    .eq("id", id)
+    .in("status", ["draft", "scheduled"])
+    .select(`${SUMMARY_COLUMNS}, images`)
+    .maybeSingle();
+  if (error) dbError("schedule this post", error);
+  if (!data) throw new ApiError(409, "CONFLICT", "This post is already publishing or was published, so it can't be rescheduled.");
+  return toDraft(data as DraftRow);
+}
+
+/** Cancel a schedule. Only a post that hasn't started publishing can be cancelled. */
+export async function unscheduleDraft(supabase: SupabaseClient, userId: string, id: string): Promise<Draft> {
+  const { data, error } = await supabase
+    .from("drafts")
+    .update({ status: "draft", scheduled_at: null, schedule_error: null })
+    .eq("user_id", userId)
+    .eq("id", id)
+    .in("status", ["draft", "scheduled"])
+    .select(`${SUMMARY_COLUMNS}, images`)
+    .maybeSingle();
+  if (error) dbError("cancel this schedule", error);
+  if (!data) throw new ApiError(409, "CONFLICT", "This post is already publishing or was published.");
+  return toDraft(data as DraftRow);
 }
 
 type PublishedRow = {
