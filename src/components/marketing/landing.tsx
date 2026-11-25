@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Logo, LogoMark } from "@/components/layout/logo";
 import { ScaledSlide } from "@/components/carousel/slide";
 import { FolderShowcase } from "@/components/marketing/folder-showcase";
+import { SiteFooter } from "@/components/marketing/site-footer";
+import { Sticker } from "@/components/marketing/sticker";
 import { THEMES } from "@/lib/carousel/themes";
 import { THEME_KEYS, type CarouselDesign, type CarouselSlide } from "@/lib/carousel/types";
 import { cn } from "@/lib/utils";
@@ -118,35 +120,6 @@ function SectionTitle({ children, description }: { children: React.ReactNode; de
   );
 }
 
-/** A die-cut "sticker": an icon on a thick white border with a soft shadow, slightly tilted. */
-function Sticker({
-  icon: Icon,
-  color,
-  rotate = 0,
-  size = "md",
-  className,
-}: {
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  color: string;
-  rotate?: number;
-  size?: "sm" | "md" | "lg";
-  className?: string;
-}) {
-  return (
-    <span
-      aria-hidden
-      style={{ transform: `rotate(${rotate}deg)`, background: color }}
-      className={cn(
-        "inline-flex items-center justify-center rounded-[30%] border-[3px] border-white text-white shadow-[0_6px_16px_-4px_rgba(0,0,0,0.25)] transition-transform duration-200 ease-out hover:scale-110",
-        size === "sm" ? "size-10" : size === "md" ? "size-14" : "size-20",
-        className,
-      )}
-    >
-      <Icon className={size === "sm" ? "size-5" : size === "md" ? "size-7" : "size-10"} strokeWidth={2.25} />
-    </span>
-  );
-}
-
 const STUDIO_ITEMS = [
   "Three drafts in your voice",
   "Carousels from any post",
@@ -218,10 +191,10 @@ export function Landing() {
 
           {/* Reaction stickers around the headline (wide screens only, so they never cover text). */}
           <div aria-hidden className="pointer-events-none absolute inset-0 mx-auto hidden max-w-6xl lg:block">
-            <Sticker icon={ThumbsUp} color="#378fe9" rotate={-12} size="lg" className="pointer-events-auto absolute top-24 left-6" />
-            <Sticker icon={Heart} color="#df704d" rotate={10} className="pointer-events-auto absolute top-72 left-20" />
-            <Sticker icon={PartyPopper} color="#6dae4f" rotate={12} size="lg" className="pointer-events-auto absolute top-28 right-8" />
-            <Sticker icon={Lightbulb} color="#f5bb5c" rotate={-8} className="pointer-events-auto absolute top-72 right-24" />
+            <Sticker icon={ThumbsUp} color="#378fe9" rotate={-12} size="lg" className="pointer-events-auto hover:scale-110 absolute top-24 left-6" />
+            <Sticker icon={Heart} color="#df704d" rotate={10} className="pointer-events-auto hover:scale-110 absolute top-72 left-20" />
+            <Sticker icon={PartyPopper} color="#6dae4f" rotate={12} size="lg" className="pointer-events-auto hover:scale-110 absolute top-28 right-8" />
+            <Sticker icon={Lightbulb} color="#f5bb5c" rotate={-8} className="pointer-events-auto hover:scale-110 absolute top-72 right-24" />
           </div>
         </section>
 
@@ -404,26 +377,7 @@ export function Landing() {
         </section>
       </main>
 
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
-          <Logo />
-          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-            <a href="#features" className="hover:text-foreground">
-              Features
-            </a>
-            <a href="#carousels" className="hover:text-foreground">
-              Carousels
-            </a>
-            <a href="#faq" className="hover:text-foreground">
-              FAQ
-            </a>
-            <Link href="/sign-in" className="hover:text-foreground">
-              Sign in
-            </Link>
-          </nav>
-          <p>Write about what you actually did.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
