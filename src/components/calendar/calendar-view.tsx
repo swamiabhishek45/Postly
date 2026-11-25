@@ -14,10 +14,22 @@ import {
   Loader2,
   Pencil,
   PenLine,
+  Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useApp } from "@/components/providers/app-provider";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { ErrorState } from "@/components/shared/empty-state";
@@ -26,6 +38,7 @@ import { useOAuthResult } from "@/hooks/use-oauth-result";
 import { useResource } from "@/hooks/use-resource";
 import { calendarEntries, dayKey, monthGrid, type CalendarEntry } from "@/lib/calendar";
 import { snippet } from "@/lib/format";
+import { errorMessage } from "@/lib/api/client";
 import type { Draft, DraftSummary } from "@/types";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -47,6 +60,8 @@ export function CalendarView() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(() => startOfDay(new Date()));
   const [target, setTarget] = useState<ScheduleTarget | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<DraftSummary | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const byDay = useMemo(() => calendarEntries(drafts.data ?? [], published.data ?? []), [drafts.data, published.data]);
   const days = useMemo(() => monthGrid(month), [month]);
@@ -60,6 +75,21 @@ export function CalendarView() {
   const goToday = () => selectDay(new Date());
 
   const upcomingCount = (drafts.data ?? []).filter((d) => d.status === "scheduled").length;
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await store.deleteDraft(pendingDelete.id);
+      drafts.setData((list) => list?.filter((d) => d.id !== pendingDelete.id));
+      toast.success("Scheduled post deleted");
+      setPendingDelete(null);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const replaceDraft = (draft: Draft) => {
     const { images, ...summary } = draft;
@@ -190,9 +220,9 @@ export function CalendarView() {
         <DayPanel
           day={selected}
           entries={byDay.get(dayKey(selected)) ?? []}
-          drafts={drafts.data ?? []}
           loading={loading}
           onSchedule={setTarget}
+          onDelete={setPendingDelete}
         />
       </div>
 
@@ -208,6 +238,30 @@ export function CalendarView() {
           if (draft.scheduledAt && draft.status === "scheduled") selectDay(new Date(draft.scheduledAt));
         }}
       />
+
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && !deleting && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{pendingDelete?.title}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It won&apos;t be posted to LinkedIn, and the draft, its variations and photos are removed. This can&apos;t be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                void confirmDelete();
+              }}
+            >
+              {deleting ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContainer>
   );
 }
@@ -215,19 +269,17 @@ export function CalendarView() {
 function DayPanel({
   day,
   entries,
-  drafts,
   loading,
   onSchedule,
+  onDelete,
 }: {
   day: Date;
   entries: CalendarEntry[];
-  drafts: DraftSummary[];
   loading: boolean;
   onSchedule: (target: ScheduleTarget) => void;
+  onDelete: (draft: DraftSummary) => void;
 }) {
   const past = day < startOfDay(new Date());
-  // Drafts with text that aren't scheduled or published yet.
-  const ready = drafts.filter((d) => d.status === "draft" && d.finalContent.trim() && !d.scheduleError).slice(0, 5);
 
   return (
     <aside aria-label="Selected day" className="flex min-w-0 flex-col gap-4">
@@ -252,49 +304,25 @@ function DayPanel({
         ) : (
           <ul className="divide-y">
             {entries.map((entry) => (
-              <EntryRow key={entry.id} entry={entry} onReschedule={(draft) => onSchedule({ draft })} />
+              <EntryRow key={entry.id} entry={entry} onReschedule={(draft) => onSchedule({ draft })} onDelete={onDelete} />
             ))}
           </ul>
         )}
       </div>
 
-      {!past && !loading ? (
-        <div className="rounded-xl border bg-card">
-          <header className="border-b px-4 py-3">
-            <h3 className="text-sm font-medium">Schedule a post for this day</h3>
-            <p className="text-xs text-muted-foreground">Pick a draft that&apos;s ready, or write a new one.</p>
-          </header>
-          {ready.length ? (
-            <ul className="divide-y">
-              {ready.map((draft) => (
-                <li key={draft.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{draft.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{snippet(draft.finalContent, 90)}</p>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={() => onSchedule({ draft, day })}>
-                    <CalendarClock /> Schedule
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="px-4 py-3 text-sm text-muted-foreground">No drafts are ready yet. Generate a post first, then schedule it.</p>
-          )}
-          <div className="border-t px-4 py-2.5">
-            <Button variant="ghost" size="sm" className="-ml-2" asChild>
-              <Link href="/create">
-                <PenLine /> Write a new post
-              </Link>
-            </Button>
-          </div>
-        </div>
-      ) : null}
     </aside>
   );
 }
 
-function EntryRow({ entry, onReschedule }: { entry: CalendarEntry; onReschedule: (draft: DraftSummary) => void }) {
+function EntryRow({
+  entry,
+  onReschedule,
+  onDelete,
+}: {
+  entry: CalendarEntry;
+  onReschedule: (draft: DraftSummary) => void;
+  onDelete: (draft: DraftSummary) => void;
+}) {
   const style = KIND_STYLES[entry.kind];
   const publishing = entry.kind === "scheduled" && entry.draft.status === "publishing";
 
@@ -342,6 +370,11 @@ function EntryRow({ entry, onReschedule }: { entry: CalendarEntry; onReschedule:
                 <Pencil /> Edit
               </Link>
             </Button>
+            {!publishing ? (
+              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => onDelete(entry.draft)}>
+                <Trash2 /> Delete
+              </Button>
+            ) : null}
           </>
         )}
       </div>

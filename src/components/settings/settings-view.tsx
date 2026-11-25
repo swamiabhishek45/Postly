@@ -2,8 +2,6 @@
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { useOAuthResult } from "@/hooks/use-oauth-result";
-import { AppearanceCard } from "./appearance-card";
-import { IntegrationsCard } from "./integrations-card";
 import { LinkedInCard } from "./linkedin-card";
 import { SettingsForm } from "./settings-form";
 
@@ -17,8 +15,6 @@ export function SettingsView() {
         <SettingsForm />
         <div className="flex flex-col gap-6">
           <LinkedInCard />
-          <AppearanceCard />
-          <IntegrationsCard />
         </div>
       </div>
     </PageContainer>

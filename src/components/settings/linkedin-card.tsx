@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApp } from "@/components/providers/app-provider";
 import { useConnectLinkedIn } from "@/hooks/use-connect-linkedin";
+import { LinkedInLogo } from "@/components/shared/linkedin-logo";
 import { errorMessage } from "@/lib/api/client";
 
 export function LinkedInCard() {
@@ -58,12 +59,15 @@ export function LinkedInCard() {
         ) : linkedin.connected && linkedin.profile ? (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              {linkedin.profile.picture ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={linkedin.profile.picture} alt="" className="size-10 rounded-full" />
-              ) : (
-                <div className="size-10 rounded-full bg-muted" />
-              )}
+              <span className="relative shrink-0">
+                {linkedin.profile.picture ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={linkedin.profile.picture} alt="" className="size-10 rounded-full" />
+                ) : (
+                  <div className="size-10 rounded-full bg-muted" />
+                )}
+                <LinkedInLogo title="Connected with LinkedIn" className="absolute -right-1 -bottom-1 size-[18px] rounded-[4px] ring-2 ring-card" />
+              </span>
               <div className="text-sm">
                 <p className="font-medium">{linkedin.profile.name}</p>
                 <p className="text-xs text-muted-foreground">

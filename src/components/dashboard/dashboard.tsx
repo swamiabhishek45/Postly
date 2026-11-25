@@ -39,12 +39,13 @@ export function Dashboard() {
   const firstName = settings.displayName.trim().split(/\s+/)[0];
   const hello = useGreeting();
 
-  const recentDrafts = drafts.data?.slice(0, 4) ?? [];
-  const recentlyGenerated =
-    drafts.data
-      ?.filter((d) => d.generatedVariations.length > 0 && d.generatedAt)
+  // Published posts aren't drafts any more.
+  const unpublished = drafts.data?.filter((d) => d.status !== "published") ?? [];
+  const recentDrafts = unpublished.slice(0, 4);
+  const recentlyGenerated = unpublished
+    .filter((d) => d.generatedVariations.length > 0 && d.generatedAt)
       .sort((a, b) => (b.generatedAt ?? "").localeCompare(a.generatedAt ?? ""))
-      .slice(0, 3) ?? [];
+    .slice(0, 3);
   const upcoming =
     drafts.data
       ?.filter((d) => d.status === "scheduled" && d.scheduledAt)
@@ -83,7 +84,7 @@ export function Dashboard() {
               <h2 id="recent-drafts" className="text-sm font-medium">
                 Recent drafts
               </h2>
-              {drafts.data?.length ? (
+              {unpublished.length ? (
                 <Link href="/drafts" className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
                   View all <ArrowRight className="size-3" />
                 </Link>

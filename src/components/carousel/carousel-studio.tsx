@@ -138,18 +138,21 @@ function DraftPicker() {
   );
 }
 
-/** Width of the element, kept in sync as the layout changes. */
+/**
+ * Width of the element, kept in sync as the layout changes. A callback ref, so it
+ * starts measuring whenever the element mounts, even after a loading state.
+ */
 function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+  const [element, setElement] = useState<T | null>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    if (!element) return;
+    // ResizeObserver reports the current size as soon as it starts observing.
     const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry!.contentRect.width)));
-    observer.observe(el);
+    observer.observe(element);
     return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
+  }, [element]);
+  return [setElement, width] as const;
 }
 
 type Panel = "slide" | "design";

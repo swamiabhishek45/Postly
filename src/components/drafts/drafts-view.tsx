@@ -31,7 +31,6 @@ const FILTERS = [
   { value: "all", label: "All" },
   { value: "draft", label: "In progress" },
   { value: "scheduled", label: "Scheduled" },
-  { value: "published", label: "Published" },
 ] as const;
 
 export function DraftsView() {
@@ -43,14 +42,17 @@ export function DraftsView() {
   const [pendingDelete, setPendingDelete] = useState<DraftSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Published posts leave the drafts list; they live on the Published Posts page.
+  const unpublished = useMemo(() => (drafts.data ?? []).filter((d) => d.status !== "published"), [drafts.data]);
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (drafts.data ?? []).filter((d) => {
+    return unpublished.filter((d) => {
       if (filter === "scheduled" ? d.status !== "scheduled" && d.status !== "publishing" : filter !== "all" && d.status !== filter) return false;
       if (!q) return true;
       return [d.title, d.eventName, d.finalContent, d.formData.experience.whatHappened].some((v) => v.toLowerCase().includes(q));
     });
-  }, [drafts.data, query, filter]);
+  }, [unpublished, query, filter]);
 
   const duplicate = async (draft: DraftSummary) => {
     try {
@@ -130,7 +132,7 @@ export function DraftsView() {
         </div>
       ) : drafts.error ? (
         <ErrorState message={drafts.error} onRetry={drafts.reload} />
-      ) : (drafts.data?.length ?? 0) === 0 ? (
+      ) : unpublished.length === 0 ? (
         <EmptyState
           icon={FileText}
           title="No drafts yet"
