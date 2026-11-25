@@ -137,6 +137,7 @@ export function CreateStudio() {
         .getDraft(draftParam)
         .then((draft) => {
           resetForm(draft.formData);
+          setTemplate(getTemplate(draft.formData.templateSlug));
           setImages(draft.images);
           setDraftId(draft.id);
           setDraftStatus(draft.status);
@@ -164,7 +165,7 @@ export function CreateStudio() {
     if (chosen) {
       values.event.type = chosen.eventType;
       values.preferences = { ...values.preferences, ...chosen.preferences };
-      values.experience.instructions = chosen.instructions;
+      values.templateSlug = chosen.slug;
     }
     resetForm(values);
     setTemplate(chosen);
@@ -341,11 +342,9 @@ export function CreateStudio() {
     for (const [field, value] of Object.entries(next.preferences)) {
       form.setValue(`preferences.${field as keyof PostFormValues["preferences"]}`, value as never, { shouldDirty: true });
     }
-    if (!form.getValues("experience.instructions").trim()) {
-      form.setValue("experience.instructions", next.instructions, { shouldDirty: true });
-    }
+    form.setValue("templateSlug", next.slug, { shouldDirty: true });
     setTemplate(next);
-    toast.success(`${next.name} template applied`, { description: "Event type, preferences and prompts were updated." });
+    toast.success(`${next.name} template applied`, { description: "Event type, preferences and guidance were updated." });
   };
 
   if (loadState === "loading") {

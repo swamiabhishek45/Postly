@@ -27,13 +27,11 @@ export interface PostTemplate {
     | "message";
   eventType: EventType;
   preferences: Partial<PostPreferences>;
-  /** Added to "Additional instructions" so the AI knows the angle. */
+  /** Sent to the AI with the post's facts so it knows the angle. */
   instructions: string;
   hints: {
     eventName: string;
     whatHappened: string;
-    learnings: string;
-    memorable: string;
     highlight: string;
   };
 }
@@ -50,8 +48,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Cafe Compute",
       whatHappened: "Which sessions did you attend? What stood out about the format or the crowd?",
-      learnings: "One or two ideas you'll actually use.",
-      memorable: "A conversation or moment you keep thinking about.",
       highlight: "e.g. Lightning talk on edge caching",
     },
   },
@@ -66,8 +62,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. HackPune 2026",
       whatHappened: "The problem you picked, what you built, the stack, and how the hours went.",
-      learnings: "Technical or teamwork lessons from building fast.",
-      memorable: "The 3 a.m. bug, the pivot, the demo moment.",
       highlight: "e.g. Shipped a working demo in 24 hours",
     },
   },
@@ -83,8 +77,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Smart India Hackathon",
       whatHappened: "What you won (exact placement or prize), what you built and who was on the team.",
-      learnings: "What made the difference for your team?",
-      memorable: "The moment results were announced, or feedback from judges.",
       highlight: "e.g. 1st place in the FinTech track",
     },
   },
@@ -99,8 +91,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. React Pune Meetup #14",
       whatHappened: "What happened, who showed up, what the vibe was like.",
-      learnings: "Anything you picked up from talks or conversations.",
-      memorable: "A great conversation or a moment that made you smile.",
       highlight: "e.g. 80+ developers on a Saturday morning",
     },
   },
@@ -115,8 +105,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. JSConf India",
       whatHappened: "Which talks you attended and what they covered.",
-      learnings: "The ideas most relevant to your work.",
-      memorable: "A hallway conversation or a talk that changed your mind.",
       highlight: "e.g. Keynote on the future of the web platform",
     },
   },
@@ -131,8 +119,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Code for Good weekend",
       whatHappened: "What you volunteered for, what you did, and who it helped.",
-      learnings: "What the experience taught you.",
-      memorable: "A person or moment that stayed with you.",
       highlight: "e.g. Helped 40 students set up their first website",
     },
   },
@@ -147,8 +133,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Launch of Snippetly v1",
       whatHappened: "What you built, why, and how it works. Include real numbers only if you have them.",
-      learnings: "What building it taught you.",
-      memorable: "The first user, the hardest bug, the moment it clicked.",
       highlight: "e.g. Open source on GitHub",
     },
   },
@@ -163,8 +147,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Rust ownership workshop",
       whatHappened: "What you studied or built and how you approached it.",
-      learnings: "The core concept, explained the way you'd tell a colleague.",
-      memorable: "The moment it finally made sense.",
       highlight: "e.g. Rewrote a parser without a single clone()",
     },
   },
@@ -179,8 +161,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Founders & Builders Mixer",
       whatHappened: "Where you were, who you met, what you talked about.",
-      learnings: "Perspectives you picked up from others.",
-      memorable: "A conversation that stood out.",
       highlight: "e.g. Met three people building in climate tech",
     },
   },
@@ -196,8 +176,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Joining Acme as a Backend Engineer",
       whatHappened: "What the milestone is and how you got here.",
-      learnings: "What the path taught you.",
-      memorable: "Someone who helped, or a moment along the way.",
       highlight: "e.g. Completed AWS Solutions Architect certification",
     },
   },
@@ -212,8 +190,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. My first month mentoring at a bootcamp",
       whatHappened: "What you did, and the moments where you learned something.",
-      learnings: "The lessons, roughly. The AI tightens the wording, not the meaning.",
-      memorable: "The moment one of those lessons really landed.",
       highlight: "e.g. Ran 6 code reviews for first-time contributors",
     },
   },
@@ -228,8 +204,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Setting up our college's first open-source club",
       whatHappened: "The steps you actually took, in order, including what didn't work.",
-      learnings: "What you'd tell someone starting the same thing.",
-      memorable: "The step that took longest, or surprised you.",
       highlight: "e.g. Went from 0 to 40 members in a semester",
     },
   },
@@ -244,8 +218,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Pitching at a startup demo day",
       whatHappened: "What you tried, what fell flat, and what you changed.",
-      learnings: "The contrasts: instead of X, do Y.",
-      memorable: "The moment you realised the first approach wasn't working.",
       highlight: "e.g. Cut the pitch deck from 18 slides to 7",
     },
   },
@@ -260,8 +232,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. Organising DevFest Pune",
       whatHappened: "The prep, the hiccups, the last-minute saves.",
-      learnings: "What running it taught you.",
-      memorable: "The scramble or small win nobody in the audience saw.",
       highlight: "e.g. 12 volunteers, 3 weeks of planning",
     },
   },
@@ -276,8 +246,6 @@ export const TEMPLATES: PostTemplate[] = [
     hints: {
       eventName: "e.g. The AI panel at JSConf India",
       whatHappened: "What was said or shown, and where you agree or disagree.",
-      learnings: "Your position, in a sentence or two.",
-      memorable: "The line or demo that made you think.",
       highlight: "e.g. Panel on AI pair-programming",
     },
   },

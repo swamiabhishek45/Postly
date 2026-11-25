@@ -8,7 +8,7 @@ import {
   lengthRange,
   needsLengthFix,
 } from "@/lib/ai/prompts";
-import { emptyPostForm, hydratePostForm, postFormSchema } from "@/lib/validations/post-form";
+import { emptyPostForm, hydratePostForm, nameFromProfileUrl, postFormSchema } from "@/lib/validations/post-form";
 import { draftInputSchema } from "@/lib/validations/draft";
 
 function sampleForm() {
@@ -182,5 +182,45 @@ describe("writing style", () => {
   it("keeps the same layout when refining or fixing length", () => {
     expect(buildRefinePrompt({ action: "shorter", content: "A post.", emojis: false, hashtags: false })).toContain("short paragraphs of 1 to 2 sentences");
     expect(buildLengthFixPrompt({ form: sampleForm(), post: "A post.", words: 3 })).toContain("short paragraphs of 1 to 2 sentences");
+  });
+});
+
+describe("form changes", () => {
+  it("keeps profile URLs from every stored shape and drops removed fields", () => {
+    const old = hydratePostForm({
+      people: { thanks: ["Aman"], profileUrls: ["https://www.linkedin.com/in/kshitij-vaze/"] },
+      experience: { whatHappened: "Trekked to Sinhagad fort.", learnings: "old", instructions: "old" },
+    });
+    expect(old.people.profileUrls).toEqual(["https://www.linkedin.com/in/kshitij-vaze/"]);
+    expect(old.people.thanks).toEqual(["Aman"]);
+    expect(old.experience).toEqual({ whatHappened: "Trekked to Sinhagad fort.", highlights: [] });
+    expect(old.templateSlug).toBe("");
+
+    const paired = hydratePostForm({ people: { profiles: [{ name: "Kshitij", url: "https://www.linkedin.com/in/kshitij-vaze/" }] } });
+    expect(paired.people.profileUrls).toEqual(["https://www.linkedin.com/in/kshitij-vaze/"]);
+  });
+
+  it("labels a profile link with a name from its URL", () => {
+    expect(nameFromProfileUrl("https://www.linkedin.com/in/shubham-kumar")).toBe("Shubham Kumar");
+    expect(nameFromProfileUrl("not a url")).toBe("");
+  });
+
+  it("never sends profiles to the AI", () => {
+    expect(buildGenerationPrompt(sampleForm())).not.toContain("linkedin.com/in/someone");
+  });
+
+  it("writes Hinglish in Roman script", () => {
+    const form = sampleForm();
+    form.preferences.language = "hinglish";
+    const prompt = buildGenerationPrompt(form);
+    expect(prompt).toContain("Language: Hinglish.");
+    expect(prompt).toContain("Roman (English) letters, never in Devanagari");
+  });
+
+  it("adds the chosen template's guidance, and nothing when there is none", () => {
+    const form = sampleForm();
+    expect(buildGenerationPrompt(form)).not.toContain("<template_guidance>");
+    form.templateSlug = "event-recap";
+    expect(buildGenerationPrompt(form)).toContain("Frame this as a recap");
   });
 });

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { nameFromProfileUrl } from "@/lib/validations/post-form";
 import type { EventImage } from "@/types";
 
 /** Longest share link we build; past this LinkedIn may refuse the URL, so the text goes by clipboard only. */
@@ -184,8 +185,14 @@ function Body({ content, images, people, onClose }: Omit<Props, "open" | "onOpen
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
               <span className="text-muted-foreground">Check who&apos;s who:</span>
               {people.profileUrls.map((url) => (
-                <a key={url} href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
-                  {url.replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//, "").replace(/\/$/, "")}
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
+                >
+                  {nameFromProfileUrl(url) || "Profile"}
                   <ExternalLink className="size-3" />
                 </a>
               ))}

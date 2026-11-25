@@ -1,7 +1,6 @@
 "use client";
 
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
-import { Info } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -34,7 +33,6 @@ import { TagInput } from "./tag-input";
 export const FORM_SECTIONS = [
   { id: "event", label: "Event" },
   { id: "people", label: "People" },
-  { id: "experience", label: "Experience" },
   { id: "preferences", label: "Preferences" },
   { id: "photos", label: "Photos" },
 ] as const;
@@ -66,24 +64,25 @@ export function PostForm({
     register,
     control,
     watch,
-    formState: { errors },
+    formState: { errors, submitCount },
   } = form;
   const hints = template?.hints;
   const format = useWatch({ control, name: "preferences.format" }) ?? "auto";
-  const [description, whatHappened, learnings, personal, memorable, instructions] = watch([
-    "event.description",
-    "experience.whatHappened",
-    "experience.learnings",
-    "experience.personal",
-    "experience.memorable",
-    "experience.instructions",
-  ]);
+  const [description, whatHappened] = watch(["event.description", "experience.whatHappened"]);
+  // Each failed submit re-opens the sections that have errors.
+  const errorIn = (section: keyof PostFormValues) => (errors[section] ? submitCount : 0);
 
   return (
     <div className="flex flex-col gap-5">
-      <FormSection id="event" step="A" title="Event information" description="The basics of where you were.">
+      <FormSection
+        id="event"
+        step="A"
+        title="Event information"
+        description="Where you were and what happened. The more specific you are, the more it will sound like you."
+        revealOnError={errorIn("event") || errorIn("experience")}
+      >
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Field label="Event name" htmlFor="event-name" error={errors.event?.name?.message}>
+          <Field label="Event name" htmlFor="event-name" required error={errors.event?.name?.message}>
             <Input
               id="event-name"
               placeholder={hints?.eventName ?? "e.g. Cafe Compute"}
@@ -91,7 +90,7 @@ export function PostForm({
               {...register("event.name")}
             />
           </Field>
-          <Field label="Event type" htmlFor="event-type" error={errors.event?.type?.message}>
+          <Field label="Event type" htmlFor="event-type" required error={errors.event?.type?.message}>
             <Controller
               control={control}
               name="event.type"
@@ -111,10 +110,10 @@ export function PostForm({
               )}
             />
           </Field>
-          <Field label="Location" htmlFor="event-location" optional error={errors.event?.location?.message}>
+          <Field label="Location" htmlFor="event-location" error={errors.event?.location?.message}>
             <Input id="event-location" placeholder="e.g. Pune, India" {...register("event.location")} />
           </Field>
-          <Field label="Date" htmlFor="event-date" optional error={errors.event?.date?.message}>
+          <Field label="Date" htmlFor="event-date" error={errors.event?.date?.message}>
             <Controller
               control={control}
               name="event.date"
@@ -125,7 +124,6 @@ export function PostForm({
         <Field
           label="What was the event about?"
           htmlFor="event-description"
-          optional
           error={errors.event?.description?.message}
           hint={<CharHint value={description} max={2000}>The theme, format or purpose of the event.</CharHint>}
         >
@@ -136,80 +134,10 @@ export function PostForm({
             {...register("event.description")}
           />
         </Field>
-      </FormSection>
-
-      <FormSection id="people" step="B" title="People & mentions" description="Names are written as plain text in your post.">
-        <div className="flex gap-2.5 rounded-lg bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          <p>
-            Names won&apos;t become clickable @mentions: LinkedIn only allows that with verified member IDs. After
-            publishing, you can tag people from LinkedIn by editing the post.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Field label="Special thanks to" htmlFor="people-thanks" optional hint="People you want to thank. Press Enter after each name.">
-            <Controller
-              control={control}
-              name="people.thanks"
-              render={({ field }) => (
-                <TagInput id="people-thanks" value={field.value} onChange={field.onChange} placeholder="e.g. Aman, Aditya" ariaDescribedBy="people-thanks-hint" />
-              )}
-            />
-          </Field>
-          <Field label="People to mention" htmlFor="people-mentions" optional hint="People you met or want to reference.">
-            <Controller
-              control={control}
-              name="people.mentions"
-              render={({ field }) => (
-                <TagInput id="people-mentions" value={field.value} onChange={field.onChange} placeholder="e.g. Chentan, Anvani" ariaDescribedBy="people-mentions-hint" />
-              )}
-            />
-          </Field>
-          <Field label="Organizations" htmlFor="people-orgs" optional hint="Organisers, sponsors or communities.">
-            <Controller
-              control={control}
-              name="people.organizations"
-              render={({ field }) => (
-                <TagInput id="people-orgs" value={field.value} onChange={field.onChange} max={15} placeholder="e.g. GDG Pune" ariaDescribedBy="people-orgs-hint" />
-              )}
-            />
-          </Field>
-          <Field
-            label="LinkedIn profile URLs"
-            htmlFor="people-urls"
-            optional
-            hint="Saved with your draft for tagging later. Not sent to the AI."
-            error={typeof errors.people?.profileUrls?.message === "string" ? errors.people.profileUrls.message : undefined}
-          >
-            <Controller
-              control={control}
-              name="people.profileUrls"
-              render={({ field }) => (
-                <ListInput
-                  id="people-urls"
-                  type="url"
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="https://www.linkedin.com/in/…"
-                  addLabel="Add profile URL"
-                  maxLength={300}
-                  itemErrors={Array.isArray(errors.people?.profileUrls) ? errors.people.profileUrls.map((e) => e?.message) : undefined}
-                />
-              )}
-            />
-          </Field>
-        </div>
-      </FormSection>
-
-      <FormSection
-        id="experience"
-        step="C"
-        title="Experience & content"
-        description="The more specific you are, the more it will sound like you. The AI only uses what you write here."
-      >
         <Field
           label="What happened?"
           htmlFor="exp-what"
+          required
           error={errors.experience?.whatHappened?.message}
           hint={<CharHint value={whatHappened} max={4000}>Describe your actual experience in your own words. Bullet points are fine.</CharHint>}
         >
@@ -221,7 +149,7 @@ export function PostForm({
             {...register("experience.whatHappened")}
           />
         </Field>
-        <Field label="Event highlights" htmlFor="exp-highlights" optional hint="Short, concrete highlights. Press Enter to add each one.">
+        <Field label="Event highlights" htmlFor="exp-highlights" hint="Short, concrete highlights. Press Enter to add each one.">
           <Controller
             control={control}
             name="experience.highlights"
@@ -236,47 +164,76 @@ export function PostForm({
             )}
           />
         </Field>
-        <Field
-          label="Key learnings"
-          htmlFor="exp-learnings"
-          optional
-          error={errors.experience?.learnings?.message}
-          hint={<CharHint value={learnings} max={3000} />}
-        >
-          <Textarea id="exp-learnings" rows={4} placeholder={hints?.learnings ?? "What did you learn? What will you do differently?"} {...register("experience.learnings")} />
-        </Field>
+      </FormSection>
+
+      <FormSection
+        id="people"
+        step="B"
+        title="People & mentions"
+        description="Names are written as plain text in your post."
+        revealOnError={errorIn("people")}
+        info={
+          <>
+            Names won&apos;t become clickable @mentions: LinkedIn only lets apps create those with verified member IDs. To tag people, use
+            <span className="font-medium text-foreground"> Tag in LinkedIn</span> after writing, or edit the post on LinkedIn after publishing.
+          </>
+        }
+      >
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Field
-            label="Personal experience"
-            htmlFor="exp-personal"
-            optional
-            error={errors.experience?.personal?.message}
-            hint={<CharHint value={personal} max={2000}>How did you feel? What did you enjoy?</CharHint>}
-          >
-            <Textarea id="exp-personal" rows={4} placeholder="e.g. Nervous before my first demo, but the crowd was incredibly supportive." {...register("experience.personal")} />
+          <Field label="Special thanks to" htmlFor="people-thanks" hint="People you want to thank. Press Enter after each name.">
+            <Controller
+              control={control}
+              name="people.thanks"
+              render={({ field }) => (
+                <TagInput id="people-thanks" value={field.value} onChange={field.onChange} placeholder="e.g. Aman, Aditya" ariaDescribedBy="people-thanks-hint" />
+              )}
+            />
           </Field>
-          <Field
-            label="Memorable moments"
-            htmlFor="exp-memorable"
-            optional
-            error={errors.experience?.memorable?.message}
-            hint={<CharHint value={memorable} max={2000}>Interactions or moments worth retelling.</CharHint>}
-          >
-            <Textarea id="exp-memorable" rows={4} placeholder={hints?.memorable ?? "A conversation, a surprise, a moment that made you laugh."} {...register("experience.memorable")} />
+          <Field label="People to mention" htmlFor="people-mentions" hint="People you met or want to reference.">
+            <Controller
+              control={control}
+              name="people.mentions"
+              render={({ field }) => (
+                <TagInput id="people-mentions" value={field.value} onChange={field.onChange} placeholder="e.g. Chentan, Anvani" ariaDescribedBy="people-mentions-hint" />
+              )}
+            />
+          </Field>
+          <Field label="Organizations" htmlFor="people-orgs" hint="Organisers, sponsors or communities." className="sm:col-span-2">
+            <Controller
+              control={control}
+              name="people.organizations"
+              render={({ field }) => (
+                <TagInput id="people-orgs" value={field.value} onChange={field.onChange} max={15} placeholder="e.g. GDG Pune" ariaDescribedBy="people-orgs-hint" />
+              )}
+            />
           </Field>
         </div>
         <Field
-          label="Additional instructions"
-          htmlFor="exp-instructions"
-          optional
-          error={errors.experience?.instructions?.message}
-          hint={<CharHint value={instructions} max={1000}>Anything to include or avoid, e.g. &quot;Don&apos;t mention my company&quot;.</CharHint>}
+          label="Add URL"
+          htmlFor="people-urls"
+          hint="LinkedIn profile URLs of people to tag later. Not sent to the AI."
+          error={typeof errors.people?.profileUrls?.message === "string" ? errors.people.profileUrls.message : undefined}
         >
-          <Textarea id="exp-instructions" rows={2} placeholder="e.g. Keep it humble. Mention that slides are in the comments." {...register("experience.instructions")} />
+          <Controller
+            control={control}
+            name="people.profileUrls"
+            render={({ field }) => (
+              <ListInput
+                id="people-urls"
+                type="url"
+                value={field.value}
+                onChange={field.onChange}
+                placeholder="https://www.linkedin.com/in/…"
+                addLabel="Add URL"
+                maxLength={300}
+                itemErrors={Array.isArray(errors.people?.profileUrls) ? errors.people.profileUrls.map((e) => e?.message) : undefined}
+              />
+            )}
+          />
         </Field>
       </FormSection>
 
-      <FormSection id="preferences" step="D" title="Writing preferences" description="Sets the voice for all three variations.">
+      <FormSection id="preferences" step="C" title="Writing preferences" description="Sets the voice for all three variations." revealOnError={errorIn("preferences")}>
         <Field label="Post format" hint={POST_FORMAT_HINTS[format]}>
           <Controller
             control={control}
@@ -378,14 +335,14 @@ export function PostForm({
             )}
           />
         </div>
-        <Field label="Call to action" htmlFor="pref-cta" optional error={errors.preferences?.cta?.message} hint="How you'd like the post to end, if at all.">
+        <Field label="Call to action" htmlFor="pref-cta" error={errors.preferences?.cta?.message} hint="How you'd like the post to end, if at all.">
           <Input id="pref-cta" placeholder="e.g. Join us at the next meetup on 12 December" {...register("preferences.cta")} />
         </Field>
       </FormSection>
 
       <FormSection
         id="photos"
-        step="E"
+        step="D"
         title="Event photos"
         description="Shown in the preview and posted with your post on LinkedIn (JPEG, PNG or GIF)."
       >

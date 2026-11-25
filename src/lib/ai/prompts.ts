@@ -10,6 +10,7 @@ import {
   type Tone,
 } from "@/lib/validations/post-form";
 import { CLICHE_OPENERS } from "@/lib/content/quality";
+import { getTemplate } from "@/lib/templates";
 
 export interface PromptContext {
   avoidPhrases: string[];
@@ -95,6 +96,8 @@ const TONE_GUIDE: Record<Tone, string> = {
 const LANGUAGE_GUIDE: Record<Language, string> = {
   en: "Write in natural English.",
   hi: "Write the post in natural, conversational Hindi using Devanagari script. Keep names, event names, product names and technical terms as the user wrote them. Hashtags may stay in English.",
+  hinglish:
+    "Write the post in natural Hinglish: the everyday mix of Hindi and English that Indian professionals use with peers, written entirely in Roman (English) letters, never in Devanagari. Use English for professional and technical terms and full sentences where they read naturally, and Hindi for connecting words, feelings and expressions (for example: \"Kal Cafe Compute gaya tha, and honestly, maza aa gaya.\"). Keep it easy to read and professional, not slangy. Keep names, event names, product names and technical terms as the user wrote them. Hashtags stay in English.",
   mr: "Write the post in natural, conversational Marathi using Devanagari script. Keep names, event names, product names and technical terms as the user wrote them. Hashtags may stay in English.",
 };
 
@@ -146,9 +149,6 @@ export function buildFactSheet(form: PostFormValues): string {
     section("What the event was about", event.description),
     section("What happened (the user's own account)", experience.whatHappened),
     section("Event highlights", experience.highlights),
-    section("Key learnings", experience.learnings),
-    section("How the user felt / what they enjoyed", experience.personal),
-    section("Memorable moments", experience.memorable),
     section("Special thanks to (express gratitude)", people.thanks),
     section("People to mention (reference naturally, no invented context)", people.mentions),
     section("Organizations involved", people.organizations),
@@ -201,7 +201,7 @@ function preferenceBlock(form: PostFormValues): string {
 }
 
 export function buildGenerationPrompt(form: PostFormValues): string {
-  const instructions = form.experience.instructions.trim();
+  const instructions = getTemplate(form.templateSlug)?.instructions.trim() ?? "";
   const range = lengthRange(form.preferences.length);
   return `Write three LinkedIn post variations about the experience below.
 
@@ -212,7 +212,7 @@ ${buildFactSheet(form)}
 <preferences>
 ${preferenceBlock(form)}
 </preferences>
-${instructions ? `\n<user_instructions>\n${instructions}\n</user_instructions>\nFollow the user's instructions unless they conflict with the non-negotiable rules.\n` : ""}
+${instructions ? `\n<template_guidance>\n${instructions}\n</template_guidance>\nFollow this guidance for the angle of the post unless it conflicts with the non-negotiable rules.\n` : ""}
 FIRST, decide the central message: the single most meaningful thing about this experience for the user, in one sentence.
 
 THEN write three variations. They must differ in structure, opening and emphasis, not just wording:

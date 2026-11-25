@@ -13,7 +13,7 @@ export const EVENT_TYPES = [
 export const WRITING_STYLES = ["formal", "casual", "friendly", "excited", "storytelling"] as const;
 export const POST_LENGTHS = ["short", "medium", "long"] as const;
 export const TONES = ["professional", "personal", "community", "technical"] as const;
-export const LANGUAGES = ["en", "hi", "mr"] as const;
+export const LANGUAGES = ["en", "hi", "hinglish", "mr"] as const;
 /** The shape of the post: how the experience is told, independent of tone and style. */
 export const POST_FORMATS = ["auto", "lessons", "how-to", "story", "do-dont", "behind-scenes", "milestone", "opinion"] as const;
 
@@ -87,6 +87,7 @@ export const TONE_LABELS: Record<Tone, string> = {
 export const LANGUAGE_LABELS: Record<Language, string> = {
   en: "English",
   hi: "Hindi",
+  hinglish: "Hinglish",
   mr: "Marathi",
 };
 
@@ -125,7 +126,8 @@ export const peopleSchema = z.object({
   thanks: z.array(name).max(20, "Up to 20 names"),
   mentions: z.array(name).max(20, "Up to 20 names"),
   organizations: z.array(name).max(15, "Up to 15 organizations"),
-  profileUrls: z.array(linkedInProfileUrl).max(10, "Up to 10 profile URLs"),
+  /** LinkedIn profile URLs, kept for tagging. Never sent to the AI. */
+  profileUrls: z.array(linkedInProfileUrl).max(10, "Up to 10 URLs"),
 });
 
 export const experienceSchema = z.object({
@@ -135,10 +137,6 @@ export const experienceSchema = z.object({
     .min(30, "Describe what happened in a sentence or two (at least 30 characters)")
     .max(4000, "Keep this under 4000 characters"),
   highlights: z.array(z.string().trim().min(1).max(240, "Keep each highlight under 240 characters")).max(10, "Up to 10 highlights"),
-  learnings: shortText(3000),
-  personal: shortText(2000),
-  memorable: shortText(2000),
-  instructions: shortText(1000),
 });
 
 export const preferencesSchema = z.object({
@@ -157,6 +155,8 @@ export const postFormSchema = z.object({
   people: peopleSchema,
   experience: experienceSchema,
   preferences: preferencesSchema,
+  /** The template the post started from; its guidance is added when generating. */
+  templateSlug: z.string().max(60),
 });
 
 export type PostFormValues = z.infer<typeof postFormSchema>;
@@ -177,30 +177,62 @@ export function emptyPostForm(preferences: Partial<PostPreferences> = {}): PostF
   return {
     event: { name: "", type: "meetup", location: "", date: "", description: "" },
     people: { thanks: [], mentions: [], organizations: [], profileUrls: [] },
-    experience: {
-      whatHappened: "",
-      highlights: [],
-      learnings: "",
-      personal: "",
-      memorable: "",
-      instructions: "",
-    },
+    experience: { whatHappened: "", highlights: [] },
     preferences: { ...DEFAULT_PREFERENCES, ...preferences },
+    templateSlug: "",
   };
+}
+
+/** "https://www.linkedin.com/in/kshitij-vaze/" → "Kshitij Vaze", to label a profile link. */
+export function nameFromProfileUrl(url: string): string {
+  try {
+    const slug = new URL(url).pathname.split("/").filter(Boolean)[1] ?? "";
+    return decodeURIComponent(slug)
+      .replace(/-[0-9a-f]{6,}$/i, "")
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map((w) => w[0]!.toUpperCase() + w.slice(1))
+      .join(" ")
+      .slice(0, 80);
+  } catch {
+    return "";
+  }
+}
+
+function hydrateProfileUrls(people: Record<string, unknown> | undefined): string[] {
+  if (Array.isArray(people?.profileUrls)) return people.profileUrls.filter((u): u is string => typeof u === "string");
+  // Briefly, profiles were stored as { name, url } pairs.
+  if (Array.isArray(people?.profiles)) {
+    return people.profiles
+      .map((p) => (p && typeof p === "object" ? (p as Record<string, unknown>).url : undefined))
+      .filter((u): u is string => typeof u === "string" && u.length > 0);
+  }
+  return [];
 }
 
 /**
  * Merge a partially stored form (from an older draft) onto the empty shape so the
- * form always receives every field.
+ * form always receives every field, and drop fields the form no longer has.
  */
 export function hydratePostForm(raw: unknown): PostFormValues {
   const base = emptyPostForm();
   if (!raw || typeof raw !== "object") return base;
-  const value = raw as Partial<Record<keyof PostFormValues, Record<string, unknown>>>;
+  const value = raw as Partial<Record<keyof PostFormValues, Record<string, unknown>>> & { templateSlug?: unknown };
+  const people = value.people as Record<string, unknown> | undefined;
+  const experience = value.experience as Record<string, unknown> | undefined;
   return {
     event: { ...base.event, ...(value.event as object) },
-    people: { ...base.people, ...(value.people as object) },
-    experience: { ...base.experience, ...(value.experience as object) },
+    people: {
+      thanks: Array.isArray(people?.thanks) ? people.thanks : base.people.thanks,
+      mentions: Array.isArray(people?.mentions) ? people.mentions : base.people.mentions,
+      organizations: Array.isArray(people?.organizations) ? people.organizations : base.people.organizations,
+      profileUrls: hydrateProfileUrls(people),
+    },
+    experience: {
+      whatHappened: typeof experience?.whatHappened === "string" ? experience.whatHappened : "",
+      highlights: Array.isArray(experience?.highlights) ? experience.highlights : [],
+    },
     preferences: { ...base.preferences, ...(value.preferences as object) },
+    templateSlug: typeof value.templateSlug === "string" ? value.templateSlug : "",
   } as PostFormValues;
 }
