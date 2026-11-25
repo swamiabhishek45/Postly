@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useApp } from "@/components/providers/app-provider";
+import { useConnectLinkedIn } from "@/hooks/use-connect-linkedin";
 import { apiFetch, errorMessage } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { countCharacters, LINKEDIN_POST_LIMIT } from "@/lib/content/text";
@@ -59,7 +60,7 @@ function PublishBody({
   const { linkedin, refreshLinkedIn, store } = useApp();
   const [phase, setPhaseState] = useState<Phase>({ kind: "review" });
   const [confirmed, setConfirmed] = useState(false);
-  const [connecting, setConnecting] = useState(false);
+  const { connect: connectLinkedIn, connecting } = useConnectLinkedIn();
 
   const setPhase = (next: Phase) => {
     setPhaseState(next);
@@ -74,18 +75,16 @@ function PublishBody({
   const tooLong = characters > LINKEDIN_POST_LIMIT;
   const empty = !content.trim();
   const simulated = linkedin !== null && !linkedin.configured;
-  const needsConnection = linkedin !== null && linkedin.configured && !linkedin.connected;
+  // LinkedIn rejected the stored token (expired or missing permission): offer to reconnect.
+  const tokenRejected = phase.kind === "error" && (phase.code === "LINKEDIN_TOKEN_EXPIRED" || phase.code === "LINKEDIN_PERMISSION");
+  const needsConnection = linkedin !== null && linkedin.configured && (!linkedin.connected || tokenRejected);
 
   const connect = async () => {
-    setConnecting(true);
     try {
       const draftId = await ensureSaved();
-      const returnTo = draftId ? `/create?draft=${draftId}&publish=1` : "/create";
-      // Full navigation: the OAuth flow starts in a route handler.
-      window.location.href = new URL(`/api/auth/linkedin?returnTo=${encodeURIComponent(returnTo)}`, window.location.origin).toString();
+      await connectLinkedIn(draftId ? `/create?draft=${draftId}&publish=1` : "/create");
     } catch (error) {
-      toast.error(errorMessage(error, "Save your draft before connecting LinkedIn."));
-      setConnecting(false);
+      toast.error(errorMessage(error, "Couldn't start connecting LinkedIn. Please try again."));
     }
   };
 
@@ -188,7 +187,7 @@ function PublishBody({
                 </div>
               ) : (
                 <div className="rounded-lg border px-3 py-3 text-sm">
-                  <p className="font-medium">{linkedin.expired ? "Your LinkedIn connection expired" : "Connect LinkedIn to publish"}</p>
+                  <p className="font-medium">{linkedin.needsReconnect ? "LinkedIn needs permission to post" : "Connect LinkedIn to publish"}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Your draft is saved first, and you&apos;ll come straight back here after authorizing.
                   </p>
@@ -250,7 +249,7 @@ function PublishBody({
               {needsConnection ? (
                 <Button onClick={connect} disabled={connecting}>
                   {connecting ? <Loader2 className="animate-spin" /> : <Link2 />}
-                  {linkedin?.expired ? "Reconnect LinkedIn" : "Connect LinkedIn"}
+                  {linkedin?.needsReconnect || tokenRejected ? "Reconnect LinkedIn" : "Connect LinkedIn"}
                 </Button>
               ) : (
                 <Button onClick={publish} disabled={!confirmed || busy || tooLong || empty || linkedin === null}>

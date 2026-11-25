@@ -21,14 +21,21 @@ export function databaseError(action: string, error: PostgrestLikeError): never 
     throw new ApiError(
       503,
       "DATABASE_ERROR",
-      `Couldn't ${action}: the database tables haven't been created yet. Run supabase/migrations/0001_init.sql in your Supabase project's SQL editor.`,
+      `Couldn't ${action}: the database tables haven't been created yet. Run the SQL files in supabase/migrations, in order, in your Supabase project's SQL editor.`,
     );
   }
   if (isInvalidKey(error)) {
     throw new ApiError(
       503,
       "DATABASE_ERROR",
-      `Couldn't ${action}: Supabase rejected the server's API key. Set SUPABASE_SECRET_KEY to the secret key (sb_secret_…) from Supabase → Project Settings → API Keys, then restart the server.`,
+      `Couldn't ${action}: Supabase rejected the API key. Set NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to the publishable key from Supabase → Project Settings → API Keys, then restart the server.`,
+    );
+  }
+  if (isRejectedSession(error)) {
+    throw new ApiError(
+      503,
+      "DATABASE_ERROR",
+      `Couldn't ${action}: Supabase didn't accept your Clerk sign-in. In Supabase → Authentication → Sign In / Providers → Third-Party Auth, add Clerk with your Clerk domain, and activate the Supabase integration in the Clerk dashboard.`,
     );
   }
   throw new ApiError(503, "DATABASE_ERROR", `Couldn't ${action}. Check your connection and try again.`);
@@ -37,4 +44,17 @@ export function databaseError(action: string, error: PostgrestLikeError): never 
 /** Supabase answers "Invalid API key" when the key is malformed or from another project. */
 export function isInvalidKey(error: PostgrestLikeError) {
   return /invalid api key|no api key found/i.test(error.message);
+}
+
+/**
+ * Supabase couldn't verify the Clerk session token (third-party auth not set up), or
+ * it verified it without the `authenticated` role, so row-level security refused the write.
+ */
+export function isRejectedSession(error: PostgrestLikeError) {
+  return (
+    error.code === "PGRST301" ||
+    error.code === "PGRST303" ||
+    error.code === "42501" ||
+    /jws|jwt|no suitable key|row-level security/i.test(error.message)
+  );
 }

@@ -104,21 +104,22 @@ export interface UserSettings {
 }
 
 export interface LinkedInStatus {
-  /** All LinkedIn env vars are present on the server. */
+  /** The server can read LinkedIn tokens from Clerk. */
   configured: boolean;
   /** Names of missing env vars (never values). */
   missing: string[];
+  /** Ready to publish: LinkedIn is linked to this account with permission to post. */
   connected: boolean;
-  expired: boolean;
+  /** LinkedIn is linked, but the token is missing or lacks posting permission. */
+  needsReconnect: boolean;
   profile: { name: string; email: string | null; picture: string | null } | null;
-  expiresAt: string | null;
 }
 
 export interface AppConfig {
   storage: "supabase" | "local";
   ai: { configured: boolean; model: string };
   linkedin: { configured: boolean; missing: string[] };
-  user: { id: string; email: string | null } | null;
+  user: { id: string; name: string | null; email: string | null } | null;
 }
 
 export type { PostFormValues, PostPreferences };

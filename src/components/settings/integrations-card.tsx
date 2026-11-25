@@ -17,13 +17,13 @@ export function IntegrationsCard() {
       ok: config.storage === "supabase",
       detail:
         config.storage === "supabase"
-          ? "Accounts and cloud drafts enabled."
-          : "Local mode. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, then run the migration.",
+          ? "Cloud drafts enabled, secured by your Clerk sign-in."
+          : "Local mode. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, then run the migrations.",
     },
     {
       name: "LinkedIn",
       ok: config.linkedin.configured,
-      detail: config.linkedin.configured ? "OAuth and publishing enabled." : `Missing: ${config.linkedin.missing.join(", ")}`,
+      detail: config.linkedin.configured ? "Publishing enabled through your Clerk LinkedIn connection." : `Missing: ${config.linkedin.missing.join(", ")}`,
     },
   ];
 

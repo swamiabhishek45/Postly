@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { escapeLittleText, toLinkedInCommentary } from "@/lib/linkedin/commentary";
-import { safeReturnTo } from "@/lib/linkedin/oauth-state";
 import { decodeImageDataUrl, imageContent } from "@/lib/linkedin/media";
-import { decryptSecret, encryptSecret } from "@/lib/crypto";
+import { isLinkedInProvider } from "@/lib/linkedin/scopes";
 
 describe("LinkedIn commentary formatting", () => {
   it("escapes every reserved little-text character", () => {
@@ -30,30 +29,12 @@ describe("LinkedIn commentary formatting", () => {
   });
 });
 
-describe("OAuth return path", () => {
-  it("only allows same-origin relative paths", () => {
-    expect(safeReturnTo("/create?draft=1")).toBe("/create?draft=1");
-    expect(safeReturnTo("https://evil.com")).toBe("/settings");
-    expect(safeReturnTo("//evil.com")).toBe("/settings");
-    expect(safeReturnTo("/\\evil.com")).toBe("/settings");
-    expect(safeReturnTo(null)).toBe("/settings");
-  });
-});
-
-describe("token encryption", () => {
-  it("round-trips and uses a fresh IV each time", () => {
-    const a = encryptSecret("access-token-value", "key-1");
-    const b = encryptSecret("access-token-value", "key-1");
-    expect(a).not.toBe(b);
-    expect(decryptSecret(a, "key-1")).toBe("access-token-value");
-  });
-
-  it("rejects a wrong key or tampered payload", () => {
-    const payload = encryptSecret("secret", "key-1");
-    expect(() => decryptSecret(payload, "key-2")).toThrow();
-    const parts = payload.split(".");
-    parts[3] = Buffer.from("tampered").toString("base64url");
-    expect(() => decryptSecret(parts.join("."), "key-1")).toThrow();
+describe("LinkedIn provider names", () => {
+  it("matches Clerk's LinkedIn OIDC provider in both spellings", () => {
+    expect(isLinkedInProvider("linkedin_oidc")).toBe(true);
+    expect(isLinkedInProvider("oauth_linkedin_oidc")).toBe(true);
+    expect(isLinkedInProvider("oauth_linkedin")).toBe(false);
+    expect(isLinkedInProvider("google")).toBe(false);
   });
 });
 

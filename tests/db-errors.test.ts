@@ -10,14 +10,25 @@ describe("database errors", () => {
 
   it("tells the user to run the migration when tables are missing", () => {
     expect(() => databaseError("save your LinkedIn connection", { code: "PGRST205", message: "Could not find the table" })).toThrow(
-      /supabase\/migrations\/0001_init\.sql/,
+      /supabase\/migrations/,
     );
     expect(() => databaseError("load your drafts", { code: "08006", message: "connection failure" })).toThrow(/Check your connection/);
   });
 });
 
 describe("invalid Supabase key", () => {
-  it("explains a rejected server key instead of blaming the connection", () => {
-    expect(() => databaseError("save your LinkedIn connection", { message: "Invalid API key" })).toThrow(/SUPABASE_SECRET_KEY/);
+  it("explains a rejected API key instead of blaming the connection", () => {
+    expect(() => databaseError("save your settings", { message: "Invalid API key" })).toThrow(/PUBLISHABLE_KEY/);
+  });
+});
+
+describe("Clerk session not accepted by Supabase", () => {
+  it("points to the third-party auth setup", () => {
+    expect(() => databaseError("load your drafts", { code: "PGRST301", message: "No suitable key or wrong key type" })).toThrow(
+      /Third-Party Auth/,
+    );
+    expect(() =>
+      databaseError("save your draft", { code: "42501", message: 'new row violates row-level security policy for table "drafts"' }),
+    ).toThrow(/Third-Party Auth/);
   });
 });

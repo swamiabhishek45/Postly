@@ -29,9 +29,8 @@ export async function apiFetch<T>(path: string, init: RequestInit & { json?: unk
       err?.details,
     );
     if (apiError.code === "UNAUTHORIZED" && typeof window !== "undefined") {
-      const next = encodeURIComponent(window.location.pathname + window.location.search);
-      // Full navigation so the proxy re-checks the session.
-      window.location.href = new URL(`/login?next=${next}`, window.location.origin).toString();
+      const back = encodeURIComponent(window.location.href);
+      window.location.href = new URL(`/sign-in?redirect_url=${back}`, window.location.origin).toString();
     }
     throw apiError;
   }

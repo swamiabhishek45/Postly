@@ -1,24 +1,26 @@
 import "server-only";
+import { auth } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 import { isSupabaseConfigured } from "@/lib/config";
-import { requireUser } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { ApiError } from "./errors";
 
 export type RequestContext =
   | { mode: "supabase"; userId: string; supabase: SupabaseClient }
-  | { mode: "local"; userId: null; supabase: null };
+  | { mode: "local"; userId: string; supabase: null };
 
 /**
- * In Supabase mode every API call requires a signed-in user.
- * In local mode (no Supabase env) there is no account system; data lives in the browser.
+ * Every API call requires a signed-in Clerk user.
+ * With Supabase configured, data lives in the database; otherwise in the browser ("local mode").
  */
 export async function getRequestContext(): Promise<RequestContext> {
   // API responses depend on the session and runtime env: never prerender them.
   await connection();
-  if (!isSupabaseConfigured()) return { mode: "local", userId: null, supabase: null };
-  const { supabase, user } = await requireUser();
-  return { mode: "supabase", userId: user.id, supabase };
+  const { userId } = await auth();
+  if (!userId) throw new ApiError(401, "UNAUTHORIZED", "Your session has expired. Please sign in again.");
+  if (!isSupabaseConfigured()) return { mode: "local", userId, supabase: null };
+  return { mode: "supabase", userId, supabase: createClient() };
 }
 
 /** For endpoints that only exist when Supabase is configured (cloud drafts, history, settings). */

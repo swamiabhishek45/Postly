@@ -16,7 +16,7 @@ export function SetupChecklist() {
     },
     {
       done: config.storage === "supabase",
-      title: "Cloud storage & accounts",
+      title: "Cloud storage",
       detail: config.storage === "supabase" ? "Supabase connected" : "Local mode: drafts stay in this browser. Add Supabase keys to sync.",
     },
     {
@@ -26,7 +26,7 @@ export function SetupChecklist() {
         ? "Not configured: publishing runs as a labelled simulation"
         : linkedin?.connected
           ? `Connected as ${linkedin.profile?.name}`
-          : "Configured. Connect your account in Settings.",
+          : linkedin?.needsReconnect ? "Reconnect LinkedIn in Settings to allow posting." : "Connect your LinkedIn account in Settings.",
     },
   ];
 

@@ -8,12 +8,12 @@ import {
   HardDrive,
   Home,
   LayoutTemplate,
-  LogOut,
   Menu,
   PenLine,
   Send,
   Settings,
 } from "lucide-react";
+import { UserButton } from "@clerk/nextjs";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -65,12 +65,12 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 function AccountFooter() {
   const { config } = useApp();
 
-  if (config.storage === "local") {
-    return (
-      <div className="flex items-center gap-1 pr-1">
+  return (
+    <div className="flex flex-col gap-1">
+      {config.storage === "local" ? (
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 py-2 text-xs text-muted-foreground" tabIndex={0}>
+            <div className="flex items-center gap-2 rounded-md px-2.5 py-1 text-xs text-muted-foreground" tabIndex={0}>
               <HardDrive className="size-3.5 shrink-0" aria-hidden />
               <span>Local mode · saved in this browser</span>
             </div>
@@ -79,28 +79,12 @@ function AccountFooter() {
             Supabase isn&apos;t configured, so drafts and settings are stored in this browser only. See Settings for setup.
           </TooltipContent>
         </Tooltip>
+      ) : null}
+      <div className="flex items-center gap-2 rounded-md px-2.5 py-1.5">
+        <UserButton />
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{config.user?.name || config.user?.email}</span>
         <ThemeToggle />
       </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-2 rounded-md px-2.5 py-1.5">
-      <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-medium uppercase">
-        {config.user?.email?.[0] ?? "?"}
-      </div>
-      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{config.user?.email}</span>
-      <ThemeToggle />
-      <form action="/auth/signout" method="post">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button type="submit" variant="ghost" size="icon-xs" aria-label="Sign out">
-              <LogOut />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Sign out</TooltipContent>
-        </Tooltip>
-      </form>
     </div>
   );
 }

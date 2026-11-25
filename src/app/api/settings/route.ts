@@ -1,3 +1,4 @@
+import { currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { requireSupabase } from "@/lib/api/context";
 import { handler, parseBody } from "@/lib/api/server";
@@ -12,6 +13,8 @@ export const GET = handler(async () => {
 export const PUT = handler(async (request: Request) => {
   const { supabase, userId } = await requireSupabase();
   const settings = await parseBody(request, userSettingsSchema);
-  const { data } = await supabase.auth.getUser();
-  return NextResponse.json(await saveSettings(supabase, { id: userId, email: data.user?.email ?? null }, settings));
+  const user = await currentUser();
+  return NextResponse.json(
+    await saveSettings(supabase, { id: userId, email: user?.primaryEmailAddress?.emailAddress ?? null }, settings),
+  );
 });

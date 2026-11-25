@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { useApp } from "@/components/providers/app-provider";
 
 /**
- * Reads ?linkedin=connected|cancelled|error|not_configured (set by the OAuth
- * callback), shows a toast once, refreshes connection status and cleans the URL.
+ * After LinkedIn sends the user back with ?linkedin=returned, checks whether the
+ * connection worked, shows a toast once, and cleans the URL.
+ * Returns "connected" or "failed" once known.
  */
 export function useOAuthResult() {
   const params = useSearchParams();
@@ -15,25 +16,20 @@ export function useOAuthResult() {
   const pathname = usePathname();
   const { refreshLinkedIn } = useApp();
   const handled = useRef(false);
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<"connected" | "failed" | null>(null);
 
   useEffect(() => {
-    const status = params.get("linkedin");
-    if (!status || handled.current) return;
+    if (params.get("linkedin") !== "returned" || handled.current) return;
     handled.current = true;
-    const reason = params.get("reason");
 
-    if (status === "connected") toast.success("LinkedIn connected");
-    else if (status === "cancelled") toast.info("LinkedIn connection was cancelled.");
-    else if (status === "not_configured") toast.error("LinkedIn isn't configured on the server yet.");
-    else toast.error(reason ?? "Couldn't connect LinkedIn. Please try again.");
-
-    setResult(status);
-    void refreshLinkedIn();
+    void refreshLinkedIn().then((status) => {
+      if (status.connected) toast.success("LinkedIn connected");
+      else toast.error("LinkedIn didn't grant permission to post. Try connecting again.");
+      setResult(status.connected ? "connected" : "failed");
+    });
 
     const next = new URLSearchParams(params.toString());
     next.delete("linkedin");
-    next.delete("reason");
     const query = next.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [params, pathname, router, refreshLinkedIn]);

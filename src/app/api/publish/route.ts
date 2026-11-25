@@ -9,7 +9,7 @@ import { recordPublished } from "@/lib/data/supabase-repo";
 import { imageSchema, MAX_IMAGES } from "@/lib/validations/draft";
 import { createPost, type ImageUpload } from "@/lib/linkedin/client";
 import { decodeImageDataUrl } from "@/lib/linkedin/media";
-import { deleteLinkedInAccount, getLinkedInAccount } from "@/lib/linkedin/token-store";
+import { getLinkedInAccount } from "@/lib/linkedin/account";
 import { rateLimit } from "@/lib/rate-limit";
 import type { PublishedPost } from "@/types";
 
@@ -68,13 +68,21 @@ export const POST = handler(async (request: Request) => {
   if (!account) {
     throw new ApiError(409, "LINKEDIN_NOT_CONNECTED", "Connect your LinkedIn account before publishing.");
   }
-  if (account.expiresAt.getTime() <= Date.now()) {
-    await deleteLinkedInAccount(ctx.userId);
-    throw new ApiError(401, "LINKEDIN_TOKEN_EXPIRED", "Your LinkedIn connection has expired. Reconnect LinkedIn to publish.");
+  if (!account.accessToken || !account.canPost) {
+    throw new ApiError(
+      401,
+      "LINKEDIN_TOKEN_EXPIRED",
+      "LinkedIn hasn't given this app permission to post yet. Reconnect LinkedIn to grant it.",
+    );
   }
 
   try {
-    const created = await createPost({ accessToken: account.accessToken, memberId: account.memberId, text: content, images: uploads });
+    const created = await createPost({
+      accessToken: account.accessToken,
+      memberId: account.memberId,
+      text: content,
+      images: uploads,
+    });
     const post = await record({
       draftId: draftId ?? null,
       linkedinPostId: created.urn || null,
@@ -86,7 +94,6 @@ export const POST = handler(async (request: Request) => {
     return NextResponse.json({ post });
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.code === "LINKEDIN_TOKEN_EXPIRED") await deleteLinkedInAccount(ctx.userId);
 
     let failed: PublishedPost | undefined;
     if (RECORDABLE.has(error.code)) {

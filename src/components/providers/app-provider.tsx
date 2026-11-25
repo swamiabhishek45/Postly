@@ -13,7 +13,7 @@ interface AppContextValue {
   settingsLoaded: boolean;
   setSettings: (settings: UserSettings) => void;
   linkedin: LinkedInStatus | null;
-  refreshLinkedIn: () => Promise<void>;
+  refreshLinkedIn: () => Promise<LinkedInStatus>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -42,15 +42,16 @@ export function AppProvider({ config, children }: { config: AppConfig; children:
         configured: config.linkedin.configured,
         missing: config.linkedin.missing,
         connected: false,
-        expired: false,
+        needsReconnect: false,
         profile: null,
-        expiresAt: null,
       })),
     [config.linkedin],
   );
 
   const refreshLinkedIn = useCallback(async () => {
-    setLinkedIn(await fetchLinkedIn());
+    const status = await fetchLinkedIn();
+    setLinkedIn(status);
+    return status;
   }, [fetchLinkedIn]);
 
   useEffect(() => {
