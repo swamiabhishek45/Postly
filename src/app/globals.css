@@ -60,6 +60,7 @@
   /* Motion: a strong ease-out for entrances, and a slight overshoot for sticker pops. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --background: oklch(0.993 0.001 260);
   --foreground: oklch(0.2 0.01 260);
   --card: oklch(1 0 0);
@@ -296,5 +297,161 @@
   }
   .marquee-copy {
     display: none;
+  }
+}
+
+/*
+ * Card hover effects on the landing page (moments grid). They run only for a
+ * real mouse, and never with reduced motion. Each card is a `.group`.
+ */
+:root,
+.theme-light {
+  /* easeInOutSine: a gentle wave for continuous back-and-forth motion. */
+  --ease-wave: cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+@keyframes ticker-up {
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes chips-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes chips-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Two independent waves (sideways and up-down) make a smooth, continuous sweep. */
+@keyframes search-x {
+  to {
+    transform: translate3d(-130px, 0, 0);
+  }
+}
+
+@keyframes search-y {
+  to {
+    transform: translate3d(0, 84px, 0) rotate(-6deg);
+  }
+}
+
+@keyframes write-in {
+  from {
+    transform: scaleX(0.08);
+  }
+}
+
+/* Drafts: sheets fan and lift, the badge pops (transitions, so leaving reverses smoothly). */
+.hover-fan,
+.hover-lift {
+  transition:
+    translate 600ms var(--ease-out),
+    rotate 600ms var(--ease-out);
+  will-change: translate, rotate;
+}
+
+.hover-badge {
+  transition:
+    scale 450ms var(--ease-pop),
+    rotate 450ms var(--ease-pop);
+}
+
+.hover-write {
+  transform-origin: left center;
+}
+
+/* Phones rise out of the card. No filters on them: a moving filter repaints every frame. */
+.hover-pop {
+  transition:
+    translate 700ms var(--ease-out),
+    rotate 700ms var(--ease-out),
+    scale 700ms var(--ease-out);
+  will-change: translate, rotate, scale;
+}
+
+.hover-pop-b {
+  transition-delay: 40ms;
+}
+
+/* Constant motion (linear), paused until hover so nothing jumps when it starts. */
+.hover-ticker {
+  animation: ticker-up 10s linear infinite;
+  animation-play-state: paused;
+}
+
+.hover-chips-left,
+.hover-chips-right {
+  animation: chips-left var(--chips-duration, 24s) linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+}
+
+.hover-chips-right {
+  animation-name: chips-right;
+}
+
+.hover-search-x {
+  animation: search-x 2.9s var(--ease-wave) infinite alternate;
+  animation-play-state: paused;
+}
+
+.hover-search-y {
+  animation: search-y 1.9s var(--ease-wave) infinite alternate;
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .group:hover .hover-fan {
+    translate: -12px 8px;
+    rotate: -12deg;
+  }
+  .group:hover .hover-lift {
+    translate: 0 -8px;
+    rotate: -1.5deg;
+  }
+  .group:hover .hover-badge {
+    scale: 1.15;
+    rotate: 14deg;
+  }
+  .group:hover .hover-write {
+    animation: write-in 700ms var(--ease-out) var(--write-delay, 0ms) both;
+  }
+  .group:hover .hover-pop-a {
+    translate: -18px -40px;
+    rotate: -7deg;
+  }
+  .group:hover .hover-pop-b {
+    translate: 14px -58px;
+    rotate: 6deg;
+    scale: 1.04;
+  }
+  .group:hover .hover-ticker,
+  .group:hover .hover-chips-left,
+  .group:hover .hover-chips-right,
+  .group:hover .hover-search-x,
+  .group:hover .hover-search-y {
+    animation-play-state: running;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-ticker,
+  .hover-chips-left,
+  .hover-chips-right,
+  .hover-search-x,
+  .hover-search-y {
+    animation: none;
   }
 }

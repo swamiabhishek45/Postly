@@ -3,20 +3,15 @@ import { Suspense } from "react";
 import { Show } from "@clerk/nextjs";
 import {
   ArrowRight,
-  CalendarClock,
-  Check,
-  GalleryHorizontalEnd,
   PenLine,
-  Scissors,
   ShieldCheck,
-  Sparkles,
-  SpellCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo, LogoMark } from "@/components/layout/logo";
 import { ScaledSlide } from "@/components/carousel/slide";
 import { FolderShowcase } from "@/components/marketing/folder-showcase";
 import { GravityBox } from "@/components/marketing/gravity-box";
+import { MomentsGrid } from "@/components/marketing/moments-grid";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { LiveSticker, Reveal, RevealGroup, RevealWords } from "@/components/marketing/motion";
 import { splitWords, wordDelays } from "@/components/marketing/word-delays";
@@ -151,21 +146,6 @@ function onLoad(delay: number, rise: number, blur = 8): React.CSSProperties {
 }
 
 
-const STUDIO_ITEMS = [
-  "Three drafts in your voice",
-  "Carousels from any post",
-  "Photos that post with your text",
-  "Scheduling on a calendar",
-  "Checks before you post",
-  "Nothing invented, ever",
-];
-
-const POLISH_KEYS = [
-  { icon: Sparkles, label: "Sharpen", tint: "#7c3aed" },
-  { icon: Scissors, label: "Shorter", tint: "#0a66c2" },
-  { icon: SpellCheck, label: "Grammar", tint: "#dc2626" },
-];
-
 export function Landing() {
   return (
     // Always light, on pure white, whatever theme the app is in.
@@ -245,131 +225,13 @@ export function Landing() {
           </div>
         </RevealGroup>
 
-        {/* Bento */}
+        {/* Moments grid: a frosted panel of five cards */}
         <RevealGroup as="section" id="features" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
-            <SectionTitle>Everything you need to post with confidence.</SectionTitle>
-            <div className="grid grid-cols-1 gap-6 text-neutral-900 lg:grid-cols-3">
-              {/* What's in the studio */}
-              <Reveal
-                as="article"
-                delay={280}
-                rise={20}
-                className="relative flex flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-[#fdeea0] to-[#fcd94a] p-8 ring-1 ring-black/5 lg:row-span-2"
-              >
-                <h3 className="text-[28px] leading-tight font-medium tracking-tight">What&apos;s in the studio</h3>
-                <ul className="mt-6 flex flex-col gap-4">
-                  {STUDIO_ITEMS.map((item) => (
-                    <li key={item} className="flex items-center gap-3 text-[15px] font-medium">
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-sm">
-                        <Check className="size-3.5" strokeWidth={2.5} />
-                      </span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-10 flex flex-wrap items-end gap-3 lg:mt-auto">
-                  <LiveSticker icon="like" color="#378fe9" rot={-10} size="80px" delay={680} />
-                  <LiveSticker icon="love" color="#df704d" rot={8} size="56px" delay={740} />
-                  <LiveSticker icon="insightful" color="#e5a823" rot={-4} size="40px" delay={780} />
-                </div>
-              </Reveal>
-
-              {/* Carousels */}
-              <Reveal
-                as="article"
-                delay={350}
-                rise={20}
-                className="relative flex min-h-[340px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-[#ff8f97] to-[#f2606d] p-8 text-white ring-1 ring-black/5"
-              >
-                <h3 className="text-[28px] leading-tight font-medium tracking-tight">Carousels in a click</h3>
-                <p className="mt-3 max-w-[30ch] text-[15px] leading-6 text-white/90">Any post becomes swipeable slides. Pick a look, edit any slide, post the PDF.</p>
-                <div className="pointer-events-none absolute -right-6 -bottom-8 flex items-end" aria-hidden>
-                  {EXAMPLE_SLIDES.map((slide, i) => (
-                    <div
-                      key={slide.id}
-                      className={cn(
-                        "overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10",
-                        i === 0 ? "z-10 translate-y-3 -rotate-8" : i === 1 ? "z-20 -mx-6" : "z-10 translate-y-4 rotate-6",
-                      )}
-                    >
-                      <ScaledSlide width={112} slide={slide} index={i} total={3} design={design(["paper", "ink", "meadow"][i] as CarouselDesign["theme"])} avatarSrc={null} />
-                    </div>
-                  ))}
-                </div>
-                <LiveSticker icon="carousel" color="#7c3aed" rot={-12} size="40px" delay={700} className="absolute bottom-32 left-8 z-30" />
-              </Reveal>
-
-              {/* Polish keys */}
-              <Reveal
-                as="article"
-                delay={400}
-                rise={20}
-                className="flex min-h-[340px] flex-col rounded-[28px] bg-gradient-to-b from-[#e6f7d0] to-[#b9e88a] p-8 ring-1 ring-black/5"
-              >
-                <h3 className="text-[28px] leading-tight font-medium tracking-tight">Polish in one tap. Undo in one more.</h3>
-                <p className="mt-3 text-[15px] leading-6 text-neutral-700">Sharpen the hook, make it shorter, fix the grammar. Every change stays in your voice.</p>
-                <div className="mt-auto grid grid-cols-3 gap-3 pt-8" aria-hidden>
-                  {POLISH_KEYS.map(({ icon: Icon, label, tint }) => (
-                    <div key={label} className="flex flex-col items-center gap-2">
-                      <span className="flex aspect-square w-full max-w-[84px] items-center justify-center rounded-2xl bg-white shadow-[0_5px_0_0_rgba(0,0,0,0.12)] transition-[translate,box-shadow] duration-100 ease-(--ease-out) active:translate-y-1 active:shadow-[0_1px_0_0_rgba(0,0,0,0.12)]">
-                        <Icon className="size-8" strokeWidth={2.25} style={{ color: tint }} />
-                      </span>
-                      <span className="text-xs text-neutral-700">{label}</span>
-                    </div>
-                  ))}
-                </div>
-              </Reveal>
-
-              {/* Scheduling */}
-              <Reveal
-                as="article"
-                delay={440}
-                rise={20}
-                className="grid grid-cols-1 items-center gap-10 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#e8f0ff] to-[#c9dbff] p-8 ring-1 ring-black/5 md:grid-cols-2 lg:col-span-2"
-              >
-                <div>
-                  <h3 className="text-[28px] leading-tight font-medium tracking-tight">
-                    Scheduled.
-                    <br />
-                    Posted. Done.
-                  </h3>
-                  <p className="mt-3 text-[15px] leading-6 text-neutral-700">
-                    Write it tonight, post it at 9 tomorrow. Scheduled posts go out on their own, even with the app closed, and land on your calendar.
-                  </p>
-                  <Button className="mt-6 h-11 rounded-full bg-neutral-900 px-5 text-white hover:bg-neutral-800" asChild>
-                    <Link href="/sign-up">
-                      Sign in with LinkedIn <ArrowRight />
-                    </Link>
-                  </Button>
-                </div>
-                <div className="relative mx-auto w-full max-w-sm pt-8" aria-hidden>
-                  <LiveSticker icon="send" color="#0a66c2" rot={12} size="40px" delay={760} className="absolute -top-1 -right-2 z-30" />
-                  <div className="mx-4 flex items-center gap-3 rounded-2xl bg-white/70 px-4 py-3 shadow-sm">
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-amber-100">
-                      <CalendarClock className="size-4 text-amber-600" />
-                    </span>
-                    <span className="text-[13px] font-medium">Scheduled · Tomorrow, 9:00</span>
-                  </div>
-                  <div className="mx-2 -mt-1.5 flex items-center gap-3 rounded-2xl bg-white/85 px-4 py-3 shadow-sm">
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-pink-100">
-                      <GalleryHorizontalEnd className="size-4 text-pink-600" />
-                    </span>
-                    <span className="text-[13px] font-medium">Carousel ready · 6 slides</span>
-                  </div>
-                  <div className="-mt-1.5 flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-lg">
-                    <span className="flex size-9 items-center justify-center rounded-xl bg-blue-100">
-                      <Check className="size-4 text-blue-600" strokeWidth={2.5} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold">Published to LinkedIn</span>
-                      <span className="block truncate text-xs text-neutral-500">Your hackathon recap is live</span>
-                    </span>
-                    <span className="rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white">View</span>
-                  </div>
-                </div>
-              </Reveal>
-            </div>
+            <SectionTitle description="From the first draft to the post going live, every step keeps your words, your facts and your timing.">
+              Built around what you actually did.
+            </SectionTitle>
+            <MomentsGrid />
           </div>
         </RevealGroup>
 
