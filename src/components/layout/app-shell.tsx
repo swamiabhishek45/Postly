@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   CalendarDays,
   FileText,
+  GalleryHorizontalEnd,
   HardDrive,
   Home,
   LayoutTemplate,
@@ -27,6 +28,7 @@ const NAV = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/create", label: "New Post", icon: PenLine },
   { href: "/drafts", label: "My Drafts", icon: FileText },
+  { href: "/carousel", label: "Carousels", icon: GalleryHorizontalEnd },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/published", label: "Published Posts", icon: Send },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },

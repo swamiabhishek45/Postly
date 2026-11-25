@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { VARIATION_KEYS } from "@/types";
 import { LINKEDIN_POST_LIMIT } from "@/lib/content/text";
+import { carouselSchema } from "@/lib/carousel/types";
 import { hydratePostForm, LANGUAGES, POST_LENGTHS, TONES, WRITING_STYLES } from "./post-form";
 
 export const MAX_IMAGES = 6;
@@ -37,6 +38,7 @@ export const draftInputSchema = z
     selectedVariation: z.enum(VARIATION_KEYS).nullable(),
     finalContent: z.string().max(LINKEDIN_POST_LIMIT * 2),
     images: z.array(imageSchema).max(MAX_IMAGES, `Up to ${MAX_IMAGES} images`),
+    carousel: carouselSchema.nullable(),
     status: z.enum(["draft", "published"]),
     generatedAt: z.string().datetime().nullable(),
   })

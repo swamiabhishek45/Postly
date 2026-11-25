@@ -37,7 +37,7 @@ describe("missing columns", () => {
   it("asks for the newest migration instead of saying the tables are missing", async () => {
     const { databaseError } = await import("@/lib/supabase/errors");
     expect(() => databaseError("load your drafts", { code: "42703", message: "column drafts.scheduled_at does not exist" })).toThrow(
-      /0003_scheduled_posts/,
+      /0003_scheduled_posts.sql and 0004/,
     );
   });
 });

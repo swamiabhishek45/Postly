@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { ArrowLeft, CalendarClock, Check, CircleAlert, Loader2, Monitor, RefreshCw, Save, Send, Smartphone, Sparkles, X } from "lucide-react";
+import { ArrowLeft, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, Monitor, RefreshCw, Save, Send, Smartphone, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -648,9 +648,25 @@ export function CreateStudio() {
                     <Button variant="ghost" onClick={() => setView("details")}>
                       <ArrowLeft /> Edit details
                     </Button>
-                    <Button variant="outline" onClick={requestGenerate} disabled={!config.ai.configured || refining !== null}>
-                      <RefreshCw /> Regenerate all
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        disabled={saving || !current.content.trim()}
+                        onClick={async () => {
+                          try {
+                            const id = dirty || !draftId ? await save({ silent: true }) : draftId;
+                            router.push(`/carousel?draft=${id}`);
+                          } catch {
+                            // save() already showed the error.
+                          }
+                        }}
+                      >
+                        <GalleryHorizontalEnd /> Make a carousel
+                      </Button>
+                      <Button variant="outline" onClick={requestGenerate} disabled={!config.ai.configured || refining !== null}>
+                        <RefreshCw /> Regenerate all
+                      </Button>
+                    </div>
                   </div>
                 </>
               ) : null}
@@ -727,7 +743,6 @@ export function CreateStudio() {
       <ScheduleDialog
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
-        title={eventName.trim() || "This post"}
         scheduledAt={draftStatus === "scheduled" ? scheduledAt : null}
         prepare={async () => {
           const id = dirty || !draftId ? await save({ silent: true }) : draftId;

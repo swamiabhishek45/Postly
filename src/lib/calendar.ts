@@ -83,3 +83,34 @@ export function timezoneLabel(): string {
     return "your local time";
   }
 }
+
+/** "HH:mm" choices for a time picker, every `stepMinutes` across the day. */
+export function timeOptions(stepMinutes = 15): string[] {
+  const options: string[] = [];
+  for (let minutes = 0; minutes < 24 * 60; minutes += stepMinutes) {
+    options.push(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
+  }
+  return options;
+}
+
+/** "3:00 AM" for an "HH:mm" value. */
+export function formatTimeOption(time: string): string {
+  return format(atLocalTime(new Date(2000, 0, 1), time), "h:mm a");
+}
+
+/** "GMT +05:30" for the viewer's offset on `date` (offsets change with daylight saving). */
+export function gmtOffsetLabel(date: Date): string {
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? "+" : "-";
+  const abs = Math.abs(offset);
+  return `GMT ${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+}
+
+/** "Today", "Tomorrow", "Thu, 27 Nov", or "Thu, 7 Jan 2027" outside this year. */
+export function relativeDayLabel(day: Date, now = new Date()): string {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime() - today.getTime()) / 86_400_000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Tomorrow";
+  return format(day, day.getFullYear() === now.getFullYear() ? "EEE, d MMM" : "EEE, d MMM yyyy");
+}

@@ -12,8 +12,9 @@ import {
 } from "@/lib/content/text";
 import type { PostFormValues } from "@/lib/validations/post-form";
 import { VARIATION_KEYS, type GenerationResult, type PostVariation } from "@/types";
-import { buildGenerationPrompt, buildRefinePrompt, buildSystemInstructions, type RefineAction } from "./prompts";
-import { generationOutputSchema, refineOutputSchema } from "./schemas";
+import { blankSlide, MAX_SLIDES, type CarouselSlide } from "@/lib/carousel/types";
+import { buildCarouselPrompt, buildGenerationPrompt, buildRefinePrompt, buildSystemInstructions, type RefineAction } from "./prompts";
+import { carouselOutputSchema, generationOutputSchema, refineOutputSchema } from "./schemas";
 
 const GENERATION_TIMEOUT_MS = 90_000;
 const REFINE_TIMEOUT_MS = 45_000;
@@ -101,6 +102,44 @@ export async function refinePost(input: {
     const post = sanitizeGeneratedPost(result.output.post, { emojis: input.emojis });
     if (!post) throw new ApiError(502, "AI_INVALID_OUTPUT", "The AI returned an empty post. Please try again.");
     return post;
+  } catch (error) {
+    throw toApiError(error);
+  }
+}
+
+const clean = (text: string, max: number) => text.replace(/\s*\u2014\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** Turn a finished post into carousel slides. */
+export async function generateCarouselSlides(input: {
+  post: string;
+  slideCount: number | null;
+  topic: string;
+  avoidPhrases: string[];
+  signal?: AbortSignal;
+}): Promise<CarouselSlide[]> {
+  const { model } = getModel();
+  try {
+    const result = await generateText({
+      model,
+      instructions: buildSystemInstructions({ avoidPhrases: input.avoidPhrases }),
+      prompt: buildCarouselPrompt(input),
+      output: Output.object({ schema: carouselOutputSchema }),
+      maxRetries: 2,
+      timeout: REFINE_TIMEOUT_MS,
+      abortSignal: input.signal,
+    });
+    const slides = result.output.slides
+      .slice(0, MAX_SLIDES)
+      .map((slide) => ({
+        ...blankSlide(slide.layout),
+        eyebrow: clean(slide.eyebrow, 80),
+        title: clean(slide.title, 240),
+        body: clean(slide.body, 600),
+        items: slide.layout === "list" ? slide.items.map((item) => clean(item, 160)).filter(Boolean).slice(0, 6) : [],
+      }))
+      .filter((slide) => slide.title || slide.body || slide.items.length);
+    if (!slides.length) throw new ApiError(502, "AI_INVALID_OUTPUT", "The AI didn't return any slides. Please try again.");
+    return slides;
   } catch (error) {
     throw toApiError(error);
   }

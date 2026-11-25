@@ -8,10 +8,13 @@ import { countCharacters, LINKEDIN_POST_LIMIT } from "@/lib/content/text";
 import { recordPublished } from "@/lib/data/supabase-repo";
 import { imageSchema, MAX_IMAGES } from "@/lib/validations/draft";
 import { createPost, type ImageUpload } from "@/lib/linkedin/client";
-import { decodeImageDataUrl } from "@/lib/linkedin/media";
+import { decodePdfDataUrl, decodeImageDataUrl } from "@/lib/linkedin/media";
 import { getLinkedInAccount } from "@/lib/linkedin/account";
 import { rateLimit } from "@/lib/rate-limit";
 import type { PublishedPost } from "@/types";
+
+/** ~11 MB PDF; the proxy body limit is 16 MB. */
+const MAX_DOCUMENT_DATA_URL = 15_000_000;
 
 const bodySchema = z.object({
   content: z
@@ -22,6 +25,13 @@ const bodySchema = z.object({
   draftId: z.string().max(64).nullable().optional(),
   /** Photos to attach, in display order. Uploaded to LinkedIn before the post is created. */
   images: z.array(imageSchema).max(MAX_IMAGES, `Up to ${MAX_IMAGES} images`).optional(),
+  /** A carousel as a PDF data URL. Sent instead of images. */
+  document: z
+    .object({
+      title: z.string().trim().min(1).max(200),
+      dataUrl: z.string().max(MAX_DOCUMENT_DATA_URL, "This carousel is too large. Use fewer slides or simpler photos."),
+    })
+    .optional(),
   /** Explicit opt-in to a simulated publish. Only honoured when LinkedIn is not configured. */
   simulate: z.boolean().optional(),
   /** The user ticked the confirmation in the publish dialog. */
@@ -37,7 +47,10 @@ export const maxDuration = 60;
 export const POST = handler(async (request: Request) => {
   const ctx = await getRequestContext();
   rateLimit(`publish:${clientKey(request, ctx.userId)}`, { limit: 5, windowMs: 60_000 });
-  const { content, draftId, simulate, images = [] } = await parseBody(request, bodySchema);
+  const { content, draftId, simulate, images = [], document } = await parseBody(request, bodySchema);
+  if (document && images.length) throw new ApiError(422, "VALIDATION_FAILED", "A post can include a carousel or photos, not both.");
+  const pdf = document ? decodePdfDataUrl(document.dataUrl) : null;
+  if (document && !pdf) throw new ApiError(422, "VALIDATION_FAILED", "The carousel file isn't a valid PDF. Export it again.");
   const uploads: ImageUpload[] = images.map((image) => {
     const decoded = decodeImageDataUrl(image.dataUrl);
     if (!decoded) throw new ApiError(422, "VALIDATION_FAILED", `${image.name || "A photo"} can't be posted to LinkedIn. Use a JPEG, PNG or GIF.`);
@@ -82,6 +95,7 @@ export const POST = handler(async (request: Request) => {
       memberId: account.memberId,
       text: content,
       images: uploads,
+      document: pdf && document ? { bytes: pdf, title: document.title } : undefined,
     });
     const post = await record({
       draftId: draftId ?? null,

@@ -199,7 +199,6 @@ export function CalendarView() {
       <ScheduleDialog
         open={target !== null}
         onOpenChange={(open) => !open && setTarget(null)}
-        title={target?.draft.title ?? ""}
         scheduledAt={target?.draft.status === "scheduled" ? target.draft.scheduledAt : null}
         initialDay={target?.day}
         prepare={async () => ({ draftId: target!.draft.id })}

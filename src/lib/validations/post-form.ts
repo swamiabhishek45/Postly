@@ -14,12 +14,37 @@ export const WRITING_STYLES = ["formal", "casual", "friendly", "excited", "story
 export const POST_LENGTHS = ["short", "medium", "long"] as const;
 export const TONES = ["professional", "personal", "community", "technical"] as const;
 export const LANGUAGES = ["en", "hi", "mr"] as const;
+/** The shape of the post: how the experience is told, independent of tone and style. */
+export const POST_FORMATS = ["auto", "lessons", "how-to", "story", "do-dont", "behind-scenes", "milestone", "opinion"] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
 export type WritingStyle = (typeof WRITING_STYLES)[number];
 export type PostLength = (typeof POST_LENGTHS)[number];
 export type Tone = (typeof TONES)[number];
 export type Language = (typeof LANGUAGES)[number];
+export type PostFormat = (typeof POST_FORMATS)[number];
+
+export const POST_FORMAT_LABELS: Record<PostFormat, string> = {
+  auto: "Auto",
+  lessons: "Lessons learned",
+  "how-to": "How-to",
+  story: "Story",
+  "do-dont": "Do this, not that",
+  "behind-scenes": "Behind the scenes",
+  milestone: "Milestone",
+  opinion: "My take",
+};
+
+export const POST_FORMAT_HINTS: Record<PostFormat, string> = {
+  auto: "Let the AI pick what fits your experience",
+  lessons: "A few numbered takeaways from what happened",
+  "how-to": "Steps someone else could follow",
+  story: "One moment, told in order, then what it meant",
+  "do-dont": "Contrasts: what worked versus what didn't",
+  "behind-scenes": "How it really came together",
+  milestone: "A win or first, with credit and gratitude",
+  opinion: "A clear point of view, backed by what you saw",
+};
 
 export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   meetup: "Meetup",
@@ -116,6 +141,7 @@ export const preferencesSchema = z.object({
   hashtags: z.boolean(),
   emojis: z.boolean(),
   language: z.enum(LANGUAGES),
+  format: z.enum(POST_FORMATS),
   cta: shortText(200),
 });
 
@@ -136,6 +162,7 @@ export const DEFAULT_PREFERENCES: PostPreferences = {
   hashtags: true,
   emojis: false,
   language: "en",
+  format: "auto",
   cta: "",
 };
 

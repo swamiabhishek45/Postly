@@ -1,6 +1,6 @@
 "use client";
 
-import { Controller, type UseFormReturn } from "react-hook-form";
+import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { Info } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +12,9 @@ import {
   EVENT_TYPES,
   LANGUAGE_LABELS,
   LANGUAGES,
+  POST_FORMAT_HINTS,
+  POST_FORMAT_LABELS,
+  POST_FORMATS,
   POST_LENGTH_LABELS,
   POST_LENGTHS,
   TONE_LABELS,
@@ -66,6 +69,7 @@ export function PostForm({
     formState: { errors },
   } = form;
   const hints = template?.hints;
+  const format = useWatch({ control, name: "preferences.format" }) ?? "auto";
   const [description, whatHappened, learnings, personal, memorable, instructions] = watch([
     "event.description",
     "experience.whatHappened",
@@ -273,6 +277,20 @@ export function PostForm({
       </FormSection>
 
       <FormSection id="preferences" step="D" title="Writing preferences" description="Sets the voice for all three variations.">
+        <Field label="Post format" hint={POST_FORMAT_HINTS[format]}>
+          <Controller
+            control={control}
+            name="preferences.format"
+            render={({ field }) => (
+              <ChoiceGroup
+                label="Post format"
+                value={field.value ?? "auto"}
+                onChange={field.onChange}
+                options={POST_FORMATS.map((v) => ({ value: v, label: POST_FORMAT_LABELS[v], description: POST_FORMAT_HINTS[v] }))}
+              />
+            )}
+          />
+        </Field>
         <Field label="Writing style">
           <Controller
             control={control}
@@ -369,7 +387,7 @@ export function PostForm({
         id="photos"
         step="E"
         title="Event photos"
-        description="Shown in the preview. Photos aren't uploaded to LinkedIn automatically; add them on LinkedIn after publishing."
+        description="Shown in the preview and posted with your post on LinkedIn (JPEG, PNG or GIF)."
       >
         <ImageUploader value={images} onChange={onImagesChange} />
       </FormSection>

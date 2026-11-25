@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { TemplateIcon } from "@/components/templates/template-icon";
 import { TEMPLATES } from "@/lib/templates";
-import { EVENT_TYPE_LABELS, POST_LENGTH_LABELS, TONE_LABELS, WRITING_STYLE_LABELS } from "@/lib/validations/post-form";
+import { EVENT_TYPE_LABELS, POST_FORMAT_LABELS, POST_LENGTH_LABELS, TONE_LABELS, WRITING_STYLE_LABELS } from "@/lib/validations/post-form";
 
 export const metadata: Metadata = { title: "Templates" };
 
@@ -18,11 +18,12 @@ export default function TemplatesPage() {
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {TEMPLATES.map((template) => {
           const meta = [
+            template.preferences.format && template.preferences.format !== "auto" && POST_FORMAT_LABELS[template.preferences.format],
             EVENT_TYPE_LABELS[template.eventType],
             template.preferences.style && WRITING_STYLE_LABELS[template.preferences.style],
             template.preferences.tone && TONE_LABELS[template.preferences.tone],
             template.preferences.length && POST_LENGTH_LABELS[template.preferences.length],
-          ].filter(Boolean);
+          ].filter((m): m is string => Boolean(m));
           return (
             <li key={template.slug}>
               <Link

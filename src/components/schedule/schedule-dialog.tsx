@@ -2,26 +2,25 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { addDays, format, startOfDay } from "date-fns";
-import { AlertCircle, CalendarClock, Link2, Loader2 } from "lucide-react";
+import { AlertCircle, CalendarDays, ChevronDown, Clock, Link2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApp } from "@/components/providers/app-provider";
 import { useConnectLinkedIn } from "@/hooks/use-connect-linkedin";
 import { errorMessage } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { atLocalTime, defaultScheduleTime, timezoneLabel } from "@/lib/calendar";
+import { atLocalTime, defaultScheduleTime, formatTimeOption, gmtOffsetLabel, relativeDayLabel, timeOptions, timezoneLabel } from "@/lib/calendar";
+import { cn } from "@/lib/utils";
 import { MAX_SCHEDULE_AHEAD_DAYS, scheduleTimeProblem } from "@/lib/scheduler/validate";
 import type { Draft } from "@/types";
 
 export interface ScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** What's being scheduled, shown in the description. */
-  title: string;
   /** The current schedule, when rescheduling. */
   scheduledAt: string | null;
   /** Day to preselect for a new schedule (e.g. the calendar day that was clicked). */
@@ -33,11 +32,14 @@ export interface ScheduleDialogProps {
   onChange: (draft: Draft) => void;
 }
 
+const PICKER_TRIGGER =
+  "flex h-11 w-full items-center gap-2.5 rounded-xl border border-input bg-background px-3.5 text-[15px] transition-colors outline-none hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:border-ring dark:bg-input/30 [&>svg:last-child]:opacity-100";
+
 export function ScheduleDialog({ open, onOpenChange, ...props }: ScheduleDialogProps) {
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="gap-5 rounded-2xl p-5 sm:max-w-[480px] sm:p-6">
         {/* Remounts on open so the picker starts from the current schedule each time. */}
         {open ? <ScheduleBody {...props} onClose={() => onOpenChange(false)} onBusyChange={setBusy} /> : null}
       </DialogContent>
@@ -46,7 +48,6 @@ export function ScheduleDialog({ open, onOpenChange, ...props }: ScheduleDialogP
 }
 
 function ScheduleBody({
-  title,
   scheduledAt,
   initialDay,
   prepare,
@@ -64,6 +65,7 @@ function ScheduleBody({
   );
   const [day, setDay] = useState<Date>(startOfDay(initial));
   const [time, setTime] = useState(format(initial, "HH:mm"));
+  const [dayOpen, setDayOpen] = useState(false);
   const [pending, setPending] = useState<"schedule" | "cancel" | null>(null);
   const [error, setError] = useState<{ message: string; code: string } | null>(null);
 
@@ -79,6 +81,20 @@ function ScheduleBody({
   const when = atLocalTime(day, time);
   const timeProblem = time ? scheduleTimeProblem(when) : "Pick a time.";
   const today = startOfDay(new Date());
+  // Every 15 minutes, plus the current value if it's off-grid (an existing schedule at 14:07).
+  const times = useMemo(() => {
+    const options = timeOptions(15);
+    return options.includes(time) ? options : [...options, time].sort();
+  }, [time]);
+
+  /** Choosing today after the picked time has passed moves the time to the next free slot. */
+  const pickDay = (next: Date) => {
+    setDay(next);
+    if (scheduleTimeProblem(atLocalTime(next, time))) {
+      const free = timeOptions(15).find((option) => !scheduleTimeProblem(atLocalTime(next, option)));
+      if (free) setTime(free);
+    }
+  };
 
   const unavailable =
     store.mode === "local"
@@ -141,8 +157,7 @@ function ScheduleBody({
       <DialogHeader>
         <DialogTitle>{scheduledAt ? "Reschedule post" : "Schedule post"}</DialogTitle>
         <DialogDescription>
-          <span className="font-medium text-foreground">{title}</span> will be published to LinkedIn automatically at the time you
-          pick, even if this app is closed.
+          Time zone: {timezoneLabel()} {gmtOffsetLabel(when)}
         </DialogDescription>
       </DialogHeader>
 
@@ -152,53 +167,68 @@ function ScheduleBody({
           <p className="min-w-0 break-words">{unavailable}</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex justify-center rounded-lg border">
-            <Calendar
-              mode="single"
-              required
-              selected={day}
-              defaultMonth={day}
-              onSelect={(next) => next && setDay(startOfDay(next))}
-              disabled={[{ before: today }, { after: addDays(today, MAX_SCHEDULE_AHEAD_DAYS) }]}
-              weekStartsOn={1}
-            />
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <Popover open={dayOpen} onOpenChange={setDayOpen}>
+              <PopoverTrigger asChild>
+                <button type="button" className={PICKER_TRIGGER} aria-label={`Date: ${format(day, "EEEE d MMMM yyyy")}`}>
+                  <CalendarDays className="size-[18px] shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate text-left">{relativeDayLabel(day)}</span>
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={8}
+                className="w-auto rounded-2xl p-3 shadow-xl"
+                // The calendar focuses the selected day itself (autoFocus below).
+                onOpenAutoFocus={(event) => event.preventDefault()}
+              >
+                <Calendar
+                  mode="single"
+                  required
+                  autoFocus
+                  selected={day}
+                  defaultMonth={day}
+                  onSelect={(next) => {
+                    if (!next) return;
+                    pickDay(startOfDay(next));
+                    setDayOpen(false);
+                  }}
+                  disabled={[{ before: today }, { after: addDays(today, MAX_SCHEDULE_AHEAD_DAYS) }]}
+                  showOutsideDays={false}
+                  formatters={{ formatWeekdayName: (date) => format(date, "EEEEEE") }}
+                  className="p-1 [--cell-radius:0.75rem] [--cell-size:--spacing(10)]"
+                  classNames={{
+                    caption_label: "text-[15px] font-medium select-none",
+                    weekday: "flex-1 text-[13px] font-normal text-muted-foreground select-none",
+                    today: "font-semibold text-foreground",
+                    day: "group/day relative aspect-square h-full w-full p-0 text-center text-[15px] select-none",
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+
+            <Select value={time} onValueChange={setTime}>
+              <SelectTrigger className={cn(PICKER_TRIGGER, "w-full data-[size=default]:h-11")} aria-label="Time">
+                <Clock className="size-[18px] shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate text-left">{formatTimeOption(time)}</span>
+              </SelectTrigger>
+              <SelectContent position="popper" sideOffset={8} className="max-h-72 rounded-2xl">
+                {times.map((option) => (
+                  <SelectItem key={option} value={option} disabled={Boolean(scheduleTimeProblem(atLocalTime(day, option)))} className="py-2 text-sm">
+                    {formatTimeOption(option)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="schedule-time" className="text-[13px]">
-                Time
-              </Label>
-              <Input
-                id="schedule-time"
-                type="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className="h-9 w-32"
-                required
-              />
-            </div>
-            <p className="min-w-0 flex-1 pb-2 text-xs text-muted-foreground">{timezoneLabel()}</p>
-          </div>
-
-          <p
-            className={
-              timeProblem
-                ? "flex items-center gap-2 text-sm text-destructive"
-                : "flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm"
-            }
-            aria-live="polite"
-          >
-            {timeProblem ? (
-              timeProblem
-            ) : (
-              <>
-                <CalendarClock className="size-4 shrink-0 text-muted-foreground" />
-                Publishes {format(when, "EEEE d MMMM 'at' HH:mm")}
-              </>
-            )}
-          </p>
+          {timeProblem ? (
+            <p className="text-sm text-destructive" aria-live="polite">
+              {timeProblem}
+            </p>
+          ) : null}
 
           {needsConnection ? (
             <div className="rounded-lg border px-3 py-3 text-sm">
@@ -216,28 +246,33 @@ function ScheduleBody({
         </div>
       )}
 
-      <DialogFooter>
+      <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
         {scheduledAt ? (
           <Button variant="ghost" className="sm:mr-auto" onClick={cancelSchedule} disabled={pending !== null}>
             {pending === "cancel" ? <Loader2 className="animate-spin" /> : null}
-            Cancel schedule
+            Unschedule
           </Button>
         ) : null}
-        <Button variant="outline" onClick={onClose} disabled={pending !== null}>
-          Close
+        <Button variant="secondary" size="lg" className="h-11 rounded-xl px-5 text-[15px]" onClick={onClose} disabled={pending !== null}>
+          Cancel
         </Button>
         {unavailable ? null : needsConnection ? (
-          <Button onClick={startConnect} disabled={connecting}>
+          <Button size="lg" className="h-11 rounded-xl px-5 text-[15px]" onClick={startConnect} disabled={connecting}>
             {connecting ? <Loader2 className="animate-spin" /> : <Link2 />}
             {linkedin?.needsReconnect || tokenRejected ? "Reconnect LinkedIn" : "Connect LinkedIn"}
           </Button>
         ) : (
-          <Button onClick={schedule} disabled={pending !== null || Boolean(timeProblem) || linkedin === null}>
-            {pending === "schedule" ? <Loader2 className="animate-spin" /> : <CalendarClock />}
-            {scheduledAt ? "Reschedule" : "Schedule"}
+          <Button
+            size="lg"
+            className="h-11 rounded-xl px-5 text-[15px]"
+            onClick={schedule}
+            disabled={pending !== null || Boolean(timeProblem) || linkedin === null}
+          >
+            {pending === "schedule" ? <Loader2 className="animate-spin" /> : null}
+            {scheduledAt ? "Reschedule" : "Schedule post"}
           </Button>
         )}
-      </DialogFooter>
+      </div>
     </>
   );
 }

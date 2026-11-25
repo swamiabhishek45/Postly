@@ -1,3 +1,4 @@
+import type { Carousel } from "@/lib/carousel/types";
 import type { PostFormValues, PostPreferences, WritingStyle, PostLength, Tone, Language } from "@/lib/validations/post-form";
 
 export const VARIATION_KEYS = ["professional", "storytelling", "casual"] as const;
@@ -52,6 +53,8 @@ export interface Draft {
   selectedVariation: VariationKey | null;
   finalContent: string;
   images: EventImage[];
+  /** Slides made from this post, if any. */
+  carousel: Carousel | null;
   status: DraftStatus;
   /** When the post is (or was) set to publish automatically. ISO timestamp. */
   scheduledAt: string | null;
@@ -63,7 +66,7 @@ export interface Draft {
 }
 
 /** A draft without its (potentially heavy) images, used in lists. */
-export type DraftSummary = Omit<Draft, "images"> & { imageCount: number };
+export type DraftSummary = Omit<Draft, "images" | "carousel"> & { imageCount: number };
 
 export type DraftInput = Partial<
   Pick<
@@ -76,6 +79,7 @@ export type DraftInput = Partial<
     | "selectedVariation"
     | "finalContent"
     | "images"
+    | "carousel"
     | "status"
     | "generatedAt"
   >

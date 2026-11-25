@@ -29,7 +29,7 @@ export function databaseError(action: string, error: PostgrestLikeError): never 
     throw new ApiError(
       503,
       "DATABASE_ERROR",
-      `Couldn't ${action}: the database is missing a recent update. Run the newest SQL files in supabase/migrations (e.g. 0003_scheduled_posts.sql) in your Supabase project's SQL editor.`,
+      `Couldn't ${action}: the database is missing a recent update. Run the newest SQL files in supabase/migrations (0003_scheduled_posts.sql and 0004_carousels.sql) in your Supabase project's SQL editor.`,
     );
   }
   if (isMissingTable(error)) {

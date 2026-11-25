@@ -94,3 +94,29 @@ describe("calendarEntries", () => {
     expect(published?.[0]?.title).toBe("Hackathon");
   });
 });
+
+describe("schedule picker helpers", () => {
+  it("lists times every 15 minutes and formats them in 12-hour time", async () => {
+    const { timeOptions, formatTimeOption } = await import("@/lib/calendar");
+    const options = timeOptions();
+    expect(options).toHaveLength(96);
+    expect(options[0]).toBe("00:00");
+    expect(options.at(-1)).toBe("23:45");
+    expect(formatTimeOption("03:00")).toBe("3:00 AM");
+    expect(formatTimeOption("14:30")).toBe("2:30 PM");
+  });
+
+  it("labels days relative to today", async () => {
+    const { relativeDayLabel } = await import("@/lib/calendar");
+    const now = new Date(2026, 10, 25, 10);
+    expect(relativeDayLabel(new Date(2026, 10, 25), now)).toBe("Today");
+    expect(relativeDayLabel(new Date(2026, 10, 26), now)).toBe("Tomorrow");
+    expect(relativeDayLabel(new Date(2026, 10, 27), now)).toBe("Fri, 27 Nov");
+    expect(relativeDayLabel(new Date(2027, 0, 7), now)).toBe("Thu, 7 Jan 2027");
+  });
+
+  it("formats the GMT offset", async () => {
+    const { gmtOffsetLabel } = await import("@/lib/calendar");
+    expect(gmtOffsetLabel(new Date())).toMatch(/^GMT [+-]\d{2}:\d{2}$/);
+  });
+});

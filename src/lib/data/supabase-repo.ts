@@ -24,6 +24,7 @@ type DraftRow = {
   selected_variation: Draft["selectedVariation"];
   final_content: string;
   images?: Draft["images"] | null;
+  carousel?: Draft["carousel"];
   image_count?: number | null;
   status: Draft["status"];
   scheduled_at?: string | null;
@@ -57,8 +58,10 @@ function toSummary(row: DraftRow): DraftSummary {
 
 function toDraft(row: DraftRow): Draft {
   const { imageCount: _ignored, ...summary } = toSummary(row);
-  return { ...summary, images: row.images ?? [] };
+  return { ...summary, images: row.images ?? [], carousel: row.carousel ?? null };
 }
+
+const DRAFT_COLUMNS = `${SUMMARY_COLUMNS}, images, carousel`;
 
 function toRow(input: DraftInput) {
   const row: Record<string, unknown> = {};
@@ -73,6 +76,7 @@ function toRow(input: DraftInput) {
     row.images = input.images;
     row.image_count = input.images.length;
   }
+  if (input.carousel !== undefined) row.carousel = input.carousel;
   if (input.status !== undefined) row.status = input.status;
   if (input.generatedAt !== undefined) row.generated_at = input.generatedAt;
   return row;
@@ -92,7 +96,7 @@ export async function listDrafts(supabase: SupabaseClient, userId: string): Prom
 export async function getDraft(supabase: SupabaseClient, userId: string, id: string): Promise<Draft> {
   const { data, error } = await supabase
     .from("drafts")
-    .select(`${SUMMARY_COLUMNS}, images`)
+    .select(DRAFT_COLUMNS)
     .eq("user_id", userId)
     .eq("id", id)
     .maybeSingle();
@@ -106,7 +110,7 @@ export async function createDraft(supabase: SupabaseClient, userId: string, inpu
   const { data, error } = await supabase
     .from("drafts")
     .insert({ ...row, user_id: userId })
-    .select(`${SUMMARY_COLUMNS}, images`)
+    .select(DRAFT_COLUMNS)
     .single();
   if (error) dbError("save this draft", error);
   return toDraft(data as DraftRow);
@@ -118,7 +122,7 @@ export async function updateDraft(supabase: SupabaseClient, userId: string, id: 
     .update(toRow(input))
     .eq("user_id", userId)
     .eq("id", id)
-    .select(`${SUMMARY_COLUMNS}, images`)
+    .select(DRAFT_COLUMNS)
     .maybeSingle();
   if (error) dbError("save this draft", error);
   if (!data) throw new ApiError(404, "NOT_FOUND", "This draft doesn't exist or was deleted.");
@@ -142,6 +146,7 @@ export async function duplicateDraft(supabase: SupabaseClient, userId: string, i
     selectedVariation: source.selectedVariation,
     finalContent: source.finalContent,
     images: source.images,
+    carousel: source.carousel,
     status: "draft",
     generatedAt: source.generatedAt,
   });
@@ -164,7 +169,7 @@ export async function scheduleDraft(
     .eq("user_id", userId)
     .eq("id", id)
     .in("status", ["draft", "scheduled"])
-    .select(`${SUMMARY_COLUMNS}, images`)
+    .select(DRAFT_COLUMNS)
     .maybeSingle();
   if (error) dbError("schedule this post", error);
   if (!data) throw new ApiError(409, "CONFLICT", "This post is already publishing or was published, so it can't be rescheduled.");
@@ -179,7 +184,7 @@ export async function unscheduleDraft(supabase: SupabaseClient, userId: string, 
     .eq("user_id", userId)
     .eq("id", id)
     .in("status", ["draft", "scheduled"])
-    .select(`${SUMMARY_COLUMNS}, images`)
+    .select(DRAFT_COLUMNS)
     .maybeSingle();
   if (error) dbError("cancel this schedule", error);
   if (!data) throw new ApiError(409, "CONFLICT", "This post is already publishing or was published.");

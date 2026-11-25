@@ -1,6 +1,7 @@
 import {
   EVENT_TYPE_LABELS,
   LANGUAGE_LABELS,
+  type PostFormat,
   type PostFormValues,
   type PostLength,
   type Language,
@@ -98,9 +99,28 @@ function formatDate(iso: string) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
+const FORMAT_GUIDE: Record<PostFormat, string | null> = {
+  auto: null,
+  lessons:
+    "Lessons learned: after a short hook, give 2 to 5 numbered takeaways drawn only from the user's learnings and experience, each with the specific moment that taught it.",
+  "how-to":
+    "How-to: frame the post around steps or practical advice someone else could follow, based only on what the user did or learned. Use a short numbered list where it fits the variation.",
+  story: "Story: build the post around one specific moment from the input, told in order, then what it meant to the user.",
+  "do-dont":
+    "Do this, not that: organise the post around 2 to 4 contrasts between what worked and what didn't, taken only from the user's experience. Never invent mistakes.",
+  "behind-scenes":
+    "Behind the scenes: show how things really came together (preparation, process, people, surprises), using only details the user gave.",
+  milestone:
+    "Milestone: share the win or first exactly as described, credit the people involved, and focus on what it took and what's next. No bragging, no exaggeration.",
+  opinion:
+    "My take: lead with a clear point of view the user's experience supports, back it with what they saw, and stay respectful. Do not invent statistics or opposing arguments.",
+};
+
 function preferenceBlock(form: PostFormValues): string {
   const p = form.preferences;
+  const format = FORMAT_GUIDE[p.format ?? "auto"];
   return [
+    ...(format ? [`Post format (every variation uses this shape, in its own voice): ${format}`] : []),
     `Base writing style (applies to all variations): ${STYLE_GUIDE[p.style]}`,
     `Tone: ${TONE_GUIDE[p.tone]}`,
     `Length: ${LENGTH_GUIDE[p.length]}`,
@@ -220,4 +240,21 @@ Constraints:
 <post>
 ${content}
 </post>`;
+}
+
+export function buildCarouselPrompt(input: { post: string; slideCount: number | null; topic: string }): string {
+  return `Turn this LinkedIn post into a swipeable carousel (a PDF document post, one idea per slide).
+
+<post>
+${input.post}
+</post>
+${input.topic ? `\nTopic or event: ${input.topic}\n` : ""}
+RULES
+- Use only what the post says. Never add facts, numbers, names, quotes or claims that aren't in it.
+- ${input.slideCount ? `Exactly ${input.slideCount} slides.` : "Between 5 and 9 slides, fewer if the post is short."}
+- Slide 1 is "cover": a specific hook drawn from the post's opening that makes people swipe. Optional short body.
+- The last slide is "outro": the takeaway, thanks or what's next from the post's ending.
+- In between, one idea per slide. Use "list" for a set of tips, steps or highlights; "quote" only for words the post itself quotes or a line from it worth repeating; "stat" only for a number that appears in the post; otherwise "point".
+- Slides are read on phones: short headlines, no paragraphs, no hashtags, no emojis unless the post uses them, no em dashes.
+- Write in the same language as the post. Keep names and technical terms exactly as written.`;
 }

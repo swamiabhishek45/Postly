@@ -21,6 +21,8 @@ export const CLICHE_OPENERS = [
   "let that sink in",
 ];
 
+export const HOOK_FOLD_CHARS = 140;
+
 export function checkPostQuality(text: string, avoidPhrases: string[] = []): QualityIssue[] {
   const issues: QualityIssue[] = [];
   const length = countCharacters(text);
@@ -60,6 +62,16 @@ export function checkPostQuality(text: string, avoidPhrases: string[] = []): Qua
         message: `Uses "${trimmed}", which is on your avoid list.`,
       });
     }
+  }
+
+  // LinkedIn shows roughly the first 140 characters (about 2 lines on a phone) before "…more".
+  const hook = text.trimStart().split("\n")[0] ?? "";
+  if (countCharacters(hook) > HOOK_FOLD_CHARS) {
+    issues.push({
+      id: "long-hook",
+      severity: "warning",
+      message: `The opening line is ${countCharacters(hook)} characters; phones cut off around ${HOOK_FOLD_CHARS}. Put the hook in a short first line.`,
+    });
   }
 
   const emojis = countEmojis(text);

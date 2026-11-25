@@ -19,7 +19,12 @@ export interface PostTemplate {
     | "rocket"
     | "book"
     | "handshake"
-    | "flag";
+    | "flag"
+    | "lightbulb"
+    | "list"
+    | "split"
+    | "camera"
+    | "message";
   eventType: EventType;
   preferences: Partial<PostPreferences>;
   /** Added to "Additional instructions" so the AI knows the angle. */
@@ -194,6 +199,86 @@ export const TEMPLATES: PostTemplate[] = [
       learnings: "What the path taught you.",
       memorable: "Someone who helped, or a moment along the way.",
       highlight: "e.g. Completed AWS Solutions Architect certification",
+    },
+  },
+  {
+    slug: "lessons-learned",
+    name: "Lessons Learned",
+    description: "Three to five takeaways from something you did, each tied to the moment that taught it.",
+    icon: "lightbulb",
+    eventType: "other",
+    preferences: { style: "friendly", tone: "personal", length: "medium", format: "lessons" },
+    instructions: "Number the lessons. Each one must come from something I actually experienced, not general advice.",
+    hints: {
+      eventName: "e.g. My first month mentoring at a bootcamp",
+      whatHappened: "What you did, and the moments where you learned something.",
+      learnings: "The lessons, roughly. The AI tightens the wording, not the meaning.",
+      memorable: "The moment one of those lessons really landed.",
+      highlight: "e.g. Ran 6 code reviews for first-time contributors",
+    },
+  },
+  {
+    slug: "how-i-did-it",
+    name: "How I Did It",
+    description: "The practical steps behind something you built, organised or learned, so others can follow.",
+    icon: "list",
+    eventType: "workshop",
+    preferences: { style: "friendly", tone: "technical", length: "long", format: "how-to" },
+    instructions: "Write it as steps someone else could follow, based only on what I did. Mention tools exactly as I named them.",
+    hints: {
+      eventName: "e.g. Setting up our college's first open-source club",
+      whatHappened: "The steps you actually took, in order, including what didn't work.",
+      learnings: "What you'd tell someone starting the same thing.",
+      memorable: "The step that took longest, or surprised you.",
+      highlight: "e.g. Went from 0 to 40 members in a semester",
+    },
+  },
+  {
+    slug: "do-this-not-that",
+    name: "Do This, Not That",
+    description: "Contrast what worked with what didn't, straight from your own experience.",
+    icon: "split",
+    eventType: "other",
+    preferences: { style: "casual", tone: "professional", length: "medium", format: "do-dont" },
+    instructions: "Organise the post as clear contrasts. Only use mistakes and fixes I describe.",
+    hints: {
+      eventName: "e.g. Pitching at a startup demo day",
+      whatHappened: "What you tried, what fell flat, and what you changed.",
+      learnings: "The contrasts: instead of X, do Y.",
+      memorable: "The moment you realised the first approach wasn't working.",
+      highlight: "e.g. Cut the pitch deck from 18 slides to 7",
+    },
+  },
+  {
+    slug: "behind-the-scenes",
+    name: "Behind the Scenes",
+    description: "How an event, launch or project really came together, and who made it happen.",
+    icon: "camera",
+    eventType: "community",
+    preferences: { style: "storytelling", tone: "community", length: "medium", format: "behind-scenes" },
+    instructions: "Show the preparation and the people behind it. Keep the credit accurate to what I describe.",
+    hints: {
+      eventName: "e.g. Organising DevFest Pune",
+      whatHappened: "The prep, the hiccups, the last-minute saves.",
+      learnings: "What running it taught you.",
+      memorable: "The scramble or small win nobody in the audience saw.",
+      highlight: "e.g. 12 volunteers, 3 weeks of planning",
+    },
+  },
+  {
+    slug: "my-take",
+    name: "My Take",
+    description: "A clear opinion on a talk, trend or tool, backed by what you saw firsthand.",
+    icon: "message",
+    eventType: "conference",
+    preferences: { style: "formal", tone: "professional", length: "medium", format: "opinion" },
+    instructions: "State my point of view clearly and back it with what I observed. No invented statistics.",
+    hints: {
+      eventName: "e.g. The AI panel at JSConf India",
+      whatHappened: "What was said or shown, and where you agree or disagree.",
+      learnings: "Your position, in a sentence or two.",
+      memorable: "The line or demo that made you think.",
+      highlight: "e.g. Panel on AI pair-programming",
     },
   },
 ];

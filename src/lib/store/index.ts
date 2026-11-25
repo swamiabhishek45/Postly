@@ -81,7 +81,7 @@ function notFound(): never {
   throw new ApiError(404, "NOT_FOUND", "This draft doesn't exist or was deleted.");
 }
 
-function summarize({ images, ...draft }: Draft): DraftSummary {
+function summarize({ images, carousel: _carousel, ...draft }: Draft): DraftSummary {
   return { ...draft, imageCount: images.length };
 }
 
@@ -91,6 +91,7 @@ export function createLocalStore(): DataStore {
       ...d,
       scheduledAt: d.scheduledAt ?? null,
       scheduleError: d.scheduleError ?? null,
+      carousel: d.carousel ?? null,
       formData: hydratePostForm(d.formData),
     }));
   const saveDrafts = (list: Draft[]) => write(KEYS.drafts, list);
@@ -117,6 +118,7 @@ export function createLocalStore(): DataStore {
         selectedVariation: input.selectedVariation ?? null,
         finalContent: input.finalContent ?? "",
         images: input.images ?? [],
+        carousel: input.carousel ?? null,
         status: input.status ?? "draft",
         scheduledAt: null,
         scheduleError: null,

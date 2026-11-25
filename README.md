@@ -76,7 +76,7 @@ The dashboard's **Finish setting up** card and **Settings → Integrations** sho
 
 Scheduling needs Supabase (step 4), because the server publishes while you're away and can't reach drafts stored in a browser.
 
-1. Run `supabase/migrations/0003_scheduled_posts.sql` (included in step 4 if you ran every migration).
+1. Run `supabase/migrations/0003_scheduled_posts.sql` and `0004_carousels.sql` (included in step 4 if you ran every migration).
 2. Set `SUPABASE_SECRET_KEY` (**server only**, Project Settings → API keys → secret key). The scheduler has no signed-in user, so it uses this key and filters every query by user id itself.
 3. Restart the server. It logs `[scheduler] checking for scheduled posts every minute`.
 
@@ -127,6 +127,12 @@ Generated variations are saved as a draft automatically, so AI output is never l
 - **Publishing:** every minute the scheduler claims due drafts with a conditional update (`scheduled` → `publishing`), so a post is published once even if the timer and a cron call overlap. It reads the user's LinkedIn token from Clerk, posts with photos, records the result in Published posts, and marks the draft `published`.
 - **Failures** (expired LinkedIn permission, rejected photo, LinkedIn error) put the draft back to `draft` with the reason. The calendar shows it in red with **Reschedule**. A post stuck in `publishing` for 10 minutes (crash or deploy mid-post) is never retried automatically, because it may already be live. It's returned to you with a note to check LinkedIn first.
 - **Calendar** shows scheduled, failed and published posts by day: titles on larger screens, coloured dots on phones. Pick a day to see its posts and schedule a ready draft on it.
+
+### Carousels
+
+- **Make a carousel** in the editor (or **Carousels** in the menu) turns a post into 4:5 slides (1080 × 1350). **Split my post into slides** keeps your exact wording, with no AI: the first line becomes the cover, bulleted paragraphs become lists, and the last paragraph becomes the closing slide. **Write slides with AI** (`POST /api/carousel`) condenses the post into slide-sized lines and may use only what the post says.
+- Six layouts (cover, point, list, quote, big number, closing), eight themes, and your name, photo and an optional line on every slide. Text shrinks to fit longer lines. Slides autosave to the draft (`drafts.carousel`, migration `0004_carousels.sql`).
+- **Export** happens in the browser: each slide is drawn to a JPEG (`html-to-image`) and assembled into a PDF (`pdf-lib`). **Post** uploads the PDF through LinkedIn's Documents API (`/rest/documents?action=initializeUpload`, then PUT), and the post references it as `content.media` with a title, which LinkedIn shows as a swipeable carousel. Profile photos from LinkedIn or Clerk are served through `/api/avatar` (signed-in users, allow-listed hosts only) so they can be drawn into the PDF.
 
 ### Images
 
