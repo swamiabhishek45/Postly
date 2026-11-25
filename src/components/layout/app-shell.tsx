@@ -44,7 +44,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm text-sidebar-foreground/80 transition-colors",
+              "group flex h-10 items-center gap-2.5 lg:h-8 rounded-md px-2.5 text-sm text-sidebar-foreground/80 transition-colors",
               "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
               active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground",

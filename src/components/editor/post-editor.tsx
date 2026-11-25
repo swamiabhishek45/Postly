@@ -72,7 +72,7 @@ export function PostEditor({
       aria-labelledby={`variation-tab-${variation.key}`}
       className="overflow-hidden rounded-xl border bg-card focus-within:border-ring/60 focus-within:ring-3 focus-within:ring-ring/15"
     >
-      <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5 pl-4">
+      <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5 pl-3.5 sm:pl-4">
         <p className="min-w-0 truncate text-[13px] text-muted-foreground">
           <span className="font-medium text-foreground">{variation.title}</span>
           {edited ? " · edited" : ""}
@@ -105,7 +105,7 @@ export function PostEditor({
           readOnly={busy}
           spellCheck
           className={cn(
-            "block min-h-[340px] w-full resize-y bg-transparent px-4 py-4 text-[15px] leading-relaxed outline-none [field-sizing:content] placeholder:text-muted-foreground",
+            "block min-h-[260px] w-full resize-y bg-transparent px-3.5 py-3.5 text-base sm:min-h-[340px] sm:px-4 sm:py-4 sm:text-[15px] leading-relaxed outline-none [field-sizing:content] placeholder:text-muted-foreground",
             busy && "text-muted-foreground",
           )}
           placeholder="Write your post…"

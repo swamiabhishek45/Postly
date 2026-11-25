@@ -32,7 +32,7 @@ export function AIActions({
         <h3 className="text-[13px] font-medium">Refine with AI</h3>
         <span className="text-xs text-muted-foreground">You can undo any change</span>
       </div>
-      <div className="grid gap-1 p-1.5 min-[480px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-1 p-1.5 min-[480px]:grid-cols-2">
         {ORDER.map((action) => {
           const Icon = ICONS[action];
           const isRunning = running === action;

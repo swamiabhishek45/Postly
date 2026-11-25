@@ -49,7 +49,7 @@ export function DraftCard({
         {onDuplicate || onDelete ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" className="relative z-10 -mt-1 -mr-1" aria-label={`Actions for ${draft.title}`}>
+              <Button variant="ghost" size="icon-sm" className="relative z-10 -mt-1 -mr-1 max-sm:size-9" aria-label={`Actions for ${draft.title}`}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
@@ -77,7 +77,7 @@ export function DraftCard({
         ) : null}
       </div>
 
-      <p className="line-clamp-3 min-h-[3.75rem] text-[13px] leading-5 text-foreground/75">
+      <p className="line-clamp-3 min-h-[3.75rem] text-[13px] leading-5 break-words text-foreground/75">
         {text ? snippet(text, 220) : <span className="text-muted-foreground italic">No content yet</span>}
       </p>
 

@@ -95,7 +95,7 @@ export function ImageUploader({ value, onChange }: { value: EventImage[]; onChan
                 type="button"
                 onClick={() => onChange(value.filter((i) => i.id !== image.id))}
                 aria-label={`Remove ${image.name}`}
-                className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white opacity-100 transition-opacity hover:bg-black/80 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                className="absolute top-1 right-1 flex size-7 items-center sm:size-6 justify-center rounded-full bg-black/60 text-white opacity-100 transition-opacity hover:bg-black/80 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
               >
                 <X className="size-3.5" />
               </button>

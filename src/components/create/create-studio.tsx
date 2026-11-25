@@ -427,7 +427,7 @@ export function CreateStudio() {
 
       {view === "details" ? (
         <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-32 sm:px-6 lg:px-10">
-          <div className="grid gap-8 xl:grid-cols-[160px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-8 xl:grid-cols-[160px_minmax(0,1fr)]">
             <nav aria-label="Form sections" className="hidden xl:block">
               <ol className="sticky top-24 space-y-0.5 text-[13px]">
                 {FORM_SECTIONS.map((section, index) => (
@@ -501,7 +501,7 @@ export function CreateStudio() {
           </div>
 
           <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/90 backdrop-blur lg:left-60">
-            <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
               <p className="hidden text-xs text-muted-foreground sm:block">
                 {hasVariations ? "Regenerating replaces the current variations." : "Generates three distinct variations from your details."}
               </p>
@@ -521,7 +521,7 @@ export function CreateStudio() {
         </div>
       ) : (
         <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-10">
-          <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+          <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
             <div className="flex min-w-0 flex-col gap-4">
               {generating ? (
                 <div className="flex flex-col gap-4" aria-busy="true" aria-live="polite">
@@ -564,7 +564,7 @@ export function CreateStudio() {
                 <>
                   {generateError ? (
                     <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                      <span>{generateError}</span>
+                      <span className="min-w-0 break-words">{generateError}</span>
                       <Button variant="ghost" size="icon-xs" onClick={() => setGenerateError(null)} aria-label="Dismiss">
                         <X />
                       </Button>

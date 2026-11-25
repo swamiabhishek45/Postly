@@ -58,7 +58,7 @@ export function Dashboard() {
             preview and publish when it feels right.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex">
           <Button variant="outline" size="lg" asChild>
             <Link href="/templates">Browse templates</Link>
           </Button>
@@ -70,7 +70,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-10">
           <section aria-labelledby="recent-drafts">
             <div className="mb-3 flex items-center justify-between">
@@ -84,7 +84,7 @@ export function Dashboard() {
               ) : null}
             </div>
             {drafts.loading ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[0, 1].map((i) => (
                   <Skeleton key={i} className="h-40 rounded-xl" />
                 ))}
@@ -103,7 +103,7 @@ export function Dashboard() {
                 }
               />
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {recentDrafts.map((draft) => (
                   <DraftCard key={draft.id} draft={draft} />
                 ))}
@@ -127,7 +127,7 @@ export function Dashboard() {
                     <li key={draft.id}>
                       <Link
                         href={`/create?draft=${draft.id}`}
-                        className="flex flex-col gap-1 px-5 py-4 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                        className="flex flex-col gap-1 px-4 py-4 transition-colors sm:px-5 hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
                       >
                         <span className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                           <span className="truncate">
@@ -136,7 +136,7 @@ export function Dashboard() {
                           </span>
                           <span className="shrink-0">{formatRelative(draft.generatedAt!)}</span>
                         </span>
-                        <span className="line-clamp-2 text-[13px] leading-5 text-foreground/80">{snippet(chosen?.content ?? "", 240)}</span>
+                        <span className="line-clamp-2 text-[13px] leading-5 break-words text-foreground/80">{snippet(chosen?.content ?? "", 240)}</span>
                       </Link>
                     </li>
                   );

@@ -78,7 +78,7 @@ export function PostForm({
   return (
     <div className="flex flex-col gap-5">
       <FormSection id="event" step="A" title="Event information" description="The basics of where you were.">
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Event name" htmlFor="event-name" error={errors.event?.name?.message}>
             <Input
               id="event-name"
@@ -142,7 +142,7 @@ export function PostForm({
             publishing, you can tag people from LinkedIn by editing the post.
           </p>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Special thanks to" htmlFor="people-thanks" optional hint="People you want to thank. Press Enter after each name.">
             <Controller
               control={control}
@@ -241,7 +241,7 @@ export function PostForm({
         >
           <Textarea id="exp-learnings" rows={4} placeholder={hints?.learnings ?? "What did you learn? What will you do differently?"} {...register("experience.learnings")} />
         </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field
             label="Personal experience"
             htmlFor="exp-personal"
@@ -287,7 +287,7 @@ export function PostForm({
             )}
           />
         </Field>
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field label="Post length">
             <Controller
               control={control}
@@ -332,7 +332,7 @@ export function PostForm({
             )}
           />
         </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Controller
             control={control}
             name="preferences.hashtags"

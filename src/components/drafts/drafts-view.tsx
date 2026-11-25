@@ -102,7 +102,7 @@ export function DraftsView() {
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search drafts" className="pl-8" aria-label="Search drafts" />
         </div>
-        <div role="radiogroup" aria-label="Filter by status" className="flex rounded-lg border bg-muted/50 p-0.5">
+        <div role="radiogroup" aria-label="Filter by status" className="flex w-full rounded-lg border bg-muted/50 p-0.5 sm:w-auto">
           {FILTERS.map((f) => (
             <button
               key={f.value}
@@ -111,7 +111,7 @@ export function DraftsView() {
               aria-checked={filter === f.value}
               onClick={() => setFilter(f.value)}
               className={cn(
-                "h-7 rounded-md px-3 text-[13px] transition-colors",
+                "h-8 flex-1 rounded-md px-3 text-[13px] transition-colors sm:h-7 sm:flex-none",
                 filter === f.value ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -122,7 +122,7 @@ export function DraftsView() {
       </div>
 
       {drafts.loading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-44 rounded-xl" />
           ))}
@@ -143,7 +143,7 @@ export function DraftsView() {
       ) : visible.length === 0 ? (
         <EmptyState icon={Search} title="No matching drafts" description="Try a different search or filter." />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((draft) => (
             <DraftCard key={draft.id} draft={draft} onDuplicate={duplicate} onDelete={setPendingDelete} />
           ))}

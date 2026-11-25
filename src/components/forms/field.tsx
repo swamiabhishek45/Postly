@@ -65,7 +65,7 @@ export function FormSection({
           {description ? <p className="mt-0.5 text-sm text-muted-foreground">{description}</p> : null}
         </div>
       </header>
-      <div className="grid gap-5 px-5 py-5 sm:px-6">{children}</div>
+      <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }

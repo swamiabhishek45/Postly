@@ -26,7 +26,7 @@ function PostRow({ post }: { post: PublishedPost }) {
   const { copied, copy } = useClipboard();
 
   return (
-    <li className="flex flex-col gap-3 px-5 py-4">
+    <li className="flex flex-col gap-3 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <StatusBadge status={post.status} />
@@ -34,7 +34,7 @@ function PostRow({ post }: { post: PublishedPost }) {
             {formatDateTime(post.publishedAt)}
           </time>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="-ml-2 flex flex-wrap items-center gap-1 sm:ml-0">
           <Button variant="ghost" size="sm" onClick={() => copy(post.content)}>
             {copied ? <Check className="text-success" /> : <Copy />} {copied ? "Copied" : "Copy"}
           </Button>
@@ -54,9 +54,9 @@ function PostRow({ post }: { post: PublishedPost }) {
           ) : null}
         </div>
       </div>
-      {post.error ? <p className="text-xs text-destructive">{post.error}</p> : null}
+      {post.error ? <p className="text-xs break-words text-destructive">{post.error}</p> : null}
       <div>
-        <p className={cn("text-[13px] leading-5 whitespace-pre-wrap text-foreground/80", !expanded && "line-clamp-3")}>{post.content}</p>
+        <p className={cn("text-[13px] leading-5 break-words whitespace-pre-wrap text-foreground/80", !expanded && "line-clamp-3")}>{post.content}</p>
         {post.content.split("\n").length > 3 || post.content.length > 240 ? (
           <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 text-xs font-medium text-muted-foreground hover:text-foreground">
             {expanded ? "Show less" : "Show more"}

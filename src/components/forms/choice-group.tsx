@@ -51,7 +51,7 @@ export function ChoiceGroup<T extends string>({
               }
             }}
             className={cn(
-              "h-8 rounded-lg border px-3 text-[13px] transition-[color,background-color,border-color,box-shadow] outline-none",
+              "h-9 rounded-lg border px-3 text-[13px] sm:h-8 transition-[color,background-color,border-color,box-shadow] outline-none",
               "focus-visible:ring-3 focus-visible:ring-ring/40",
               selected
                 ? "border-foreground/80 bg-foreground text-background"

@@ -35,7 +35,7 @@ function SettingsCard({ title, description, children }: { title: string; descrip
         <h2 className="text-[15px] font-semibold">{title}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
       </header>
-      <div className="grid gap-5 px-5 py-5 sm:px-6">{children}</div>
+      <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6">{children}</div>
     </section>
   );
 }
@@ -115,7 +115,7 @@ export function SettingsForm() {
             />
           </div>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Display name" htmlFor="displayName" error={errors.displayName?.message}>
             <Input id="displayName" placeholder="Your name" {...register("displayName")} />
           </Field>
@@ -135,7 +135,7 @@ export function SettingsForm() {
             )}
           />
         </Field>
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field label="Default post length">
             <Controller
               control={control}
@@ -175,7 +175,7 @@ export function SettingsForm() {
             )}
           />
         </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {(
             [
               ["defaults.hashtags", "Hashtags", "Suggest hashtags by default"],

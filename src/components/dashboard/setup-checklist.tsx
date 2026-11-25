@@ -34,7 +34,7 @@ export function SetupChecklist() {
 
   return (
     <section aria-labelledby="setup-title" className="rounded-xl border bg-card">
-      <div className="flex items-center justify-between border-b px-5 py-3">
+      <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
         <h2 id="setup-title" className="text-sm font-medium">
           Finish setting up
         </h2>
@@ -44,7 +44,7 @@ export function SetupChecklist() {
       </div>
       <ul className="divide-y">
         {items.map((item) => (
-          <li key={item.title} className="flex items-start gap-3 px-5 py-3">
+          <li key={item.title} className="flex items-start gap-3 px-4 py-3 sm:px-5">
             {item.done ? (
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-label="Done" />
             ) : (

@@ -42,13 +42,13 @@ export function VariationTabs({
               refs.current[next]?.focus();
             }}
             className={cn(
-              "flex min-w-0 flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left transition-[background-color,box-shadow] outline-none",
+              "flex min-w-0 flex-col items-start gap-0.5 rounded-lg px-2 py-2 text-left sm:px-3 transition-[background-color,box-shadow] outline-none",
               "focus-visible:ring-3 focus-visible:ring-ring/40",
               active ? "bg-background shadow-sm ring-1 ring-black/[0.06] dark:bg-card dark:ring-white/10" : "hover:bg-background/60",
             )}
           >
             <span className="flex w-full items-center gap-1.5">
-              <span className={cn("text-[13px] font-medium", !active && "text-foreground/75")}>{VARIATION_LABELS[variation.key]}</span>
+              <span className={cn("truncate text-[13px] font-medium", !active && "text-foreground/75")}>{VARIATION_LABELS[variation.key]}</span>
               {edited ? <span className="size-1.5 rounded-full bg-brand" aria-label="edited" title="Edited" /> : null}
             </span>
             <span className="w-full truncate text-xs text-muted-foreground" title={variation.title}>

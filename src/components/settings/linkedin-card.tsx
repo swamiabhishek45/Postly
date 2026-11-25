@@ -52,7 +52,7 @@ export function LinkedInCard() {
           <Skeleton className="h-12 w-full" />
         ) : !linkedin.configured ? (
           <p className="text-sm">
-            The server is missing <span className="font-mono text-xs">{linkedin.missing.join(", ")}</span>. Until it&apos;s set, publishing
+            The server is missing <span className="font-mono text-xs break-all">{linkedin.missing.join(", ")}</span>. Until it&apos;s set, publishing
             runs as a clearly labelled simulation and nothing is posted. See the README for setup.
           </p>
         ) : linkedin.connected && linkedin.profile ? (

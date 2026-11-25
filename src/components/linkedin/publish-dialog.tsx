@@ -170,7 +170,7 @@ function PublishBody({
                 </div>
               ) : simulated ? (
                 <div className="rounded-lg border border-dashed px-3 py-2.5 text-xs text-muted-foreground">
-                  Missing on the server: <span className="font-mono text-foreground">{linkedin.missing.join(", ")}</span>
+                  Missing on the server: <span className="font-mono break-all text-foreground">{linkedin.missing.join(", ")}</span>
                 </div>
               ) : linkedin.connected && linkedin.profile ? (
                 <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
@@ -194,7 +194,7 @@ function PublishBody({
                 </div>
               )}
 
-              <div className="max-h-48 overflow-y-auto rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap">
+              <div className="max-h-48 overflow-y-auto rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] leading-relaxed break-words whitespace-pre-wrap">
                 {content || <span className="text-muted-foreground">Nothing to publish yet.</span>}
               </div>
               <p className={cn("text-xs text-muted-foreground tabular-nums", tooLong && "text-destructive")}>

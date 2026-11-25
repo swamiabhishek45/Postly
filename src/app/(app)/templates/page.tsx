@@ -15,7 +15,7 @@ export default function TemplatesPage() {
         title="Templates"
         description="Each template sets the event type, writing preferences and guiding prompts. You always write the actual experience."
       />
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {TEMPLATES.map((template) => {
           const meta = [
             EVENT_TYPE_LABELS[template.eventType],

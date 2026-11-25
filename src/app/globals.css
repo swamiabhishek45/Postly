@@ -170,6 +170,16 @@
   html {
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    /* Nothing should ever scroll the page sideways on a phone. */
+    overflow-x: clip;
+  }
+  a, button, input, select, textarea, label, [role="button"], [role="tab"], [role="radio"] {
+    /* No double-tap-to-zoom delay on touch screens. */
+    touch-action: manipulation;
   }
   h1, h2, h3 {
     @apply tracking-tight;
