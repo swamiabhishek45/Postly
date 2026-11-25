@@ -104,6 +104,40 @@
   --li-avatar-bg: #d0d8e2;
   --li-avatar-fg: #56687a;
   --li-media-bg: #f3f2ef;
+  --li-skeleton: #e3e1dc;
+}
+
+/*
+ * The post preview picks LinkedIn's light or dark feed itself, independent of the
+ * app theme: these classes set the variables on the preview, which wins over the
+ * values the page inherits from :root or .dark.
+ */
+.li-light {
+  --li-canvas: #f4f2ee;
+  --li-card: #ffffff;
+  --li-text: rgba(0, 0, 0, 0.9);
+  --li-muted: rgba(0, 0, 0, 0.6);
+  --li-faint: rgba(0, 0, 0, 0.4);
+  --li-border: rgba(0, 0, 0, 0.08);
+  --li-link: #0a66c2;
+  --li-avatar-bg: #d0d8e2;
+  --li-avatar-fg: #56687a;
+  --li-media-bg: #f3f2ef;
+  --li-skeleton: #e3e1dc;
+}
+
+.li-dark {
+  --li-canvas: #000000;
+  --li-card: #1b1f23;
+  --li-text: rgba(255, 255, 255, 0.9);
+  --li-muted: rgba(255, 255, 255, 0.6);
+  --li-faint: rgba(255, 255, 255, 0.4);
+  --li-border: rgba(255, 255, 255, 0.12);
+  --li-link: #71b7fb;
+  --li-avatar-bg: #38434f;
+  --li-avatar-fg: #c7d1db;
+  --li-media-bg: #1d2226;
+  --li-skeleton: #2a2f34;
 }
 
 .dark {
@@ -155,6 +189,7 @@
   --li-avatar-bg: #38434f;
   --li-avatar-fg: #b0b7bf;
   --li-media-bg: #38434f;
+  --li-skeleton: #2a2f34;
 }
 
 @layer base {

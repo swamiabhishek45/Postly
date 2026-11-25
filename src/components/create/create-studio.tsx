@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
+import { useUser } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { ArrowLeft, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, Monitor, RefreshCw, Save, Send, Smartphone, Sparkles, X } from "lucide-react";
+import { ArrowLeft, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, RefreshCw, Save, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ import { FORM_SECTIONS, PostForm } from "@/components/forms/post-form";
 import { VariationTabs } from "@/components/editor/variation-tabs";
 import { PostEditor } from "@/components/editor/post-editor";
 import { AIActions } from "@/components/editor/ai-actions";
-import { LinkedInPreview } from "@/components/preview/linkedin-preview";
+import { PostPreview } from "@/components/preview/post-preview";
 import { PublishDialog } from "@/components/linkedin/publish-dialog";
 import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
 import { TemplateIcon } from "@/components/templates/template-icon";
@@ -62,6 +63,7 @@ function firstErrorPath(errors: FieldErrors, prefix = ""): string | null {
 
 export function CreateStudio() {
   const { store, settings, settingsLoaded, config, linkedin } = useApp();
+  const { user: clerkUser } = useUser();
   const router = useRouter();
   const params = useSearchParams();
   const draftParam = params.get("draft");
@@ -94,7 +96,6 @@ export function CreateStudio() {
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
 
   const loadedKey = useRef<string | null>(null);
   const suppressDirty = useRef(false);
@@ -374,8 +375,8 @@ export function CreateStudio() {
   const eventName = form.watch("event.name");
   const current = variations.current;
   const hasVariations = variations.variations.length > 0;
-  const previewName = settings.displayName || linkedin?.profile?.name || "";
-  const previewAvatar = settings.avatarUrl || linkedin?.profile?.picture || null;
+  const previewName = settings.displayName || linkedin?.profile?.name || clerkUser?.fullName || config.user?.name || "";
+  const previewAvatar = settings.avatarUrl || linkedin?.profile?.picture || (clerkUser?.hasImage ? clerkUser.imageUrl : null);
 
   return (
     <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col lg:min-h-dvh">
@@ -674,43 +675,15 @@ export function CreateStudio() {
 
             <aside aria-label="Preview" className="min-w-0">
               <div className="sticky top-24 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-[13px] font-medium">LinkedIn preview</h2>
-                  <div role="group" aria-label="Preview size" className="flex rounded-lg border bg-muted/50 p-0.5">
-                    {(
-                      [
-                        ["desktop", Monitor],
-                        ["mobile", Smartphone],
-                      ] as const
-                    ).map(([key, Icon]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-pressed={device === key}
-                        aria-label={`${key} preview`}
-                        onClick={() => setDevice(key)}
-                        className={cn(
-                          "flex size-7 items-center justify-center rounded-md transition-colors",
-                          device === key ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        <Icon className="size-3.5" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-(--li-canvas) p-3 sm:p-5">
-                  <LinkedInPreview
-                    content={current?.content ?? ""}
-                    name={previewName}
-                    headline={settings.headline}
-                    avatarUrl={previewAvatar}
-                    images={images}
-                    device={device}
-                  />
-                </div>
+                <PostPreview
+                  content={current?.content ?? ""}
+                  name={previewName}
+                  headline={settings.headline}
+                  avatarUrl={previewAvatar}
+                  images={images}
+                />
                 <p className="text-xs text-muted-foreground">
-                  Visual preview only. Set your name, headline and photo in Settings.
+                  Visual preview only. Your photo, name and headline come from Settings, then your LinkedIn account.
                 </p>
               </div>
             </aside>
