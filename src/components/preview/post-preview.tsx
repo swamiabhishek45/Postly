@@ -77,25 +77,26 @@ const PHONE_HEIGHT = IPHONE_17.screenHeight + IPHONE_17.bezel * 2;
 /** How wide the phone is drawn at most; it shrinks further to fit narrow panels. */
 const PHONE_DISPLAY_WIDTH = 350;
 
-function PhoneFrame({ children }: { children: React.ReactNode }) {
+function PhoneFrame({ children, width }: { children: React.ReactNode; /** A fixed drawn width; otherwise it fits its container. */ width?: number }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(PHONE_DISPLAY_WIDTH / PHONE_WIDTH);
+  const [fittedScale, setScale] = useState(PHONE_DISPLAY_WIDTH / PHONE_WIDTH);
+  const scale = width ? width / PHONE_WIDTH : fittedScale;
 
   // Draw the real-size phone, scaled down as a whole, so line breaks match the device.
   useLayoutEffect(() => {
     const box = boxRef.current;
-    if (!box) return;
+    if (!box || width) return;
     const measure = () => setScale(Math.min(PHONE_DISPLAY_WIDTH, box.clientWidth) / PHONE_WIDTH);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(box);
     return () => observer.disconnect();
-  }, []);
+  }, [width]);
 
   const { screenWidth, screenHeight, screenRadius, bezel, statusBarHeight, island, homeIndicator } = IPHONE_17;
 
   return (
-    <div ref={boxRef} className="w-full">
+    <div ref={boxRef} className={width ? undefined : "w-full"}>
       <div className="relative mx-auto" style={{ width: PHONE_WIDTH * scale, height: PHONE_HEIGHT * scale }}>
         <div
           className="absolute top-0 left-0 origin-top-left"
@@ -148,6 +149,18 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A LinkedIn post on an iPhone 17, drawn `width` pixels wide, in LinkedIn's light mode. For showcases. */
+export function PhonePostMockup({ width, ...post }: Omit<LinkedInPreviewProps, "device" | "flush" | "className"> & { width: number }) {
+  return (
+    <div className="li-light">
+      <PhoneFrame width={width}>
+        <LinkedInPreview {...post} device="mobile" flush />
+        <FeedSkeleton />
+      </PhoneFrame>
     </div>
   );
 }

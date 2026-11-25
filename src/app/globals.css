@@ -3,7 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@clerk/ui/themes/shadcn.css";
 
-@custom-variant dark (&:is(.dark *));
+/* .theme-light keeps a subtree (the landing page) light even when the app is dark. */
+@custom-variant dark (&:is(.dark *):not(.theme-light, .theme-light *));
 
 @theme inline {
   --color-background: var(--background);
@@ -54,7 +55,8 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+:root,
+.theme-light {
   --background: oklch(0.993 0.001 260);
   --foreground: oklch(0.2 0.01 260);
   --card: oklch(1 0 0);
@@ -222,4 +224,8 @@
   ::selection {
     background: var(--brand-soft);
   }
+}
+
+.theme-light {
+  color-scheme: light;
 }
