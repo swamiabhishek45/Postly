@@ -57,6 +57,9 @@
 
 :root,
 .theme-light {
+  /* Motion: a strong ease-out for entrances, and a slight overshoot for sticker pops. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --background: oklch(0.993 0.001 260);
   --foreground: oklch(0.2 0.01 260);
   --card: oklch(1 0 0);
@@ -228,4 +231,70 @@
 
 .theme-light {
   color-scheme: light;
+}
+
+/*
+ * Landing hero: fades up out of a blur on first paint, before any JavaScript runs
+ * (the scroll reveals further down are driven from React). Per-element --delay,
+ * --rise and --blur set the choreography.
+ */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--rise, 16px), 0);
+    filter: blur(var(--blur, 8px));
+  }
+}
+
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.reveal-on-load {
+  animation: reveal-up 700ms var(--ease-out) var(--delay, 0ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-on-load {
+    animation: reveal-fade 300ms var(--ease-out) both;
+  }
+}
+
+/*
+ * Marquee that drifts left to right. The track holds the content twice, so moving
+ * it by half its width (one copy) loops seamlessly. Constant motion, so linear.
+ */
+@keyframes marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marquee-track {
+  animation: marquee-right var(--marquee-duration, 45s) linear infinite;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Reduced motion: no drifting. The row becomes an ordinary scrollable list. */
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .marquee-track {
+    animation: none;
+  }
+  .marquee-copy {
+    display: none;
+  }
 }

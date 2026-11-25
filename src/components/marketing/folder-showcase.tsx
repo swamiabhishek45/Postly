@@ -4,6 +4,7 @@ import { MotionConfig } from "motion/react";
 import { Folder } from "@/components/ui/folder-component";
 import { PhonePostMockup } from "@/components/preview/post-preview";
 import { cn } from "@/lib/utils";
+import { Reveal } from "./motion";
 
 /** Demo people and posts. Fictional, written for the showcase. */
 interface DemoPost {
@@ -106,8 +107,8 @@ export function FolderShowcase() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="grid grid-cols-1 gap-x-10 gap-y-14 md:grid-cols-2">
-        {FOLDERS.map((folder) => (
-          <figure key={folder.label} className="flex flex-col items-center gap-6">
+        {FOLDERS.map((folder, i) => (
+          <Reveal as="figure" key={folder.label} delay={300 + i * 80} rise={24} className="flex flex-col items-center gap-6">
             {/* The folder is drawn at 321 × 270 and scaled up on wider screens; the height leaves room for the opened phones. */}
             <div className="flex h-[390px] w-full items-end justify-center lg:h-[480px]">
               <div className="origin-bottom lg:scale-[1.25]">
@@ -132,7 +133,7 @@ export function FolderShowcase() {
               </div>
             </div>
             <figcaption className="text-2xl font-medium tracking-tight text-foreground/80">{folder.label}</figcaption>
-          </figure>
+          </Reveal>
         ))}
       </div>
     </MotionConfig>

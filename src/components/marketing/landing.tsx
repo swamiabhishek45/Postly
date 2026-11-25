@@ -6,23 +6,20 @@ import {
   CalendarClock,
   Check,
   GalleryHorizontalEnd,
-  Heart,
-  Lightbulb,
-  PartyPopper,
   PenLine,
   Scissors,
-  Send,
   ShieldCheck,
   Sparkles,
   SpellCheck,
-  ThumbsUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo, LogoMark } from "@/components/layout/logo";
 import { ScaledSlide } from "@/components/carousel/slide";
 import { FolderShowcase } from "@/components/marketing/folder-showcase";
+import { GravityBox } from "@/components/marketing/gravity-box";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { Sticker } from "@/components/marketing/sticker";
+import { LiveSticker, Reveal, RevealGroup, RevealWords } from "@/components/marketing/motion";
+import { splitWords, wordDelays } from "@/components/marketing/word-delays";
 import { THEMES } from "@/lib/carousel/themes";
 import { THEME_KEYS, type CarouselDesign, type CarouselSlide } from "@/lib/carousel/types";
 import { cn } from "@/lib/utils";
@@ -111,14 +108,48 @@ function AuthActions({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function SectionTitle({ children, description }: { children: React.ReactNode; description?: string }) {
+/** A section's heading: the title's words lead, the description follows them in. Must sit inside a RevealGroup. */
+function SectionTitle({ children, description }: { children: string; description?: string }) {
   return (
     <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-14">
-      <h2 className="text-4xl font-medium tracking-tight text-balance sm:text-5xl">{children}</h2>
-      {description ? <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">{description}</p> : null}
+      <RevealWords as="h2" text={children} spread={260} className="text-4xl font-medium tracking-tight text-balance sm:text-5xl" />
+      {description ? (
+        <Reveal as="p" delay={220} rise={8} className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">
+          {description}
+        </Reveal>
+      ) : null}
     </div>
   );
 }
+
+const HERO_HEADLINE = "Turn what you did into LinkedIn posts people read.";
+
+/** The hero headline, word by word, in CSS so it plays on first paint (see .reveal-on-load). */
+function HeroHeadline() {
+  const words = splitWords(HERO_HEADLINE);
+  const delays = wordDelays(words.length, 380);
+  return (
+    <h1 className="text-5xl font-medium tracking-tight text-balance sm:text-6xl lg:text-7xl">
+      <span className="sr-only">{HERO_HEADLINE}</span>
+      <span aria-hidden>
+        {words.map((word, i) => (
+          <span key={i}>
+            <span className="reveal-on-load inline-block" style={{ "--delay": `${delays[i]}ms`, "--rise": "0.3em", "--blur": "6px" } as React.CSSProperties}>
+              {word}
+            </span>
+            {i < words.length - 1 ? " " : null}
+          </span>
+        ))}
+      </span>
+    </h1>
+  );
+}
+
+/** Style for a hero element that reveals on first paint (see .reveal-on-load in globals.css). */
+function onLoad(delay: number, rise: number, blur = 8): React.CSSProperties {
+  return { "--delay": `${delay}ms`, "--rise": `${rise}px`, "--blur": `${blur}px` } as React.CSSProperties;
+}
+
 
 const STUDIO_ITEMS = [
   "Three drafts in your voice",
@@ -163,20 +194,26 @@ export function Landing() {
       </header>
 
       <main>
+        {/* Without JavaScript nothing would reveal, so show everything as it is. */}
+        <noscript>
+          <style>{"[data-reveal]{opacity:1!important;transform:none!important;filter:none!important}"}</style>
+        </noscript>
+
         {/* Hero */}
-        <section className="relative overflow-hidden px-4 pt-16 pb-10 sm:px-6 sm:pt-24 sm:pb-14">
+        <RevealGroup as="section" className="relative overflow-hidden px-4 pt-16 pb-10 sm:px-6 sm:pt-24 sm:pb-14">
           <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <p className="mb-6 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+            <p
+              style={onLoad(0, 0, 0)}
+              className="reveal-on-load mb-6 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground"
+            >
               <ShieldCheck className="size-3.5 text-success" /> Only what you actually did. Nothing invented.
             </p>
-            <h1 className="text-5xl font-medium tracking-tight text-balance sm:text-6xl lg:text-7xl">
-              Turn what you did into LinkedIn posts people read.
-            </h1>
-            <p className="mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">
+            <HeroHeadline />
+            <p style={onLoad(300, 10)} className="reveal-on-load mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">
               Describe the meetup, the hackathon, the talk. Get three drafts in your voice, turn the best one into a carousel, and post or
               schedule it.
             </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <div style={onLoad(380, 8)} className="reveal-on-load mt-9 flex flex-col gap-3 sm:flex-row">
               <Button size="lg" className="h-12 rounded-full px-6 text-[15px]" asChild>
                 <Link href="/sign-up">
                   <PenLine /> Write your first post
@@ -186,33 +223,40 @@ export function Landing() {
                 <a href="#showcase">See examples</a>
               </Button>
             </div>
-            <p className="mt-4 text-xs text-muted-foreground">Sign in with LinkedIn. You approve every post before it goes out.</p>
+            <p style={onLoad(440, 0, 0)} className="reveal-on-load mt-4 text-xs text-muted-foreground">
+              Sign in with LinkedIn. You approve every post before it goes out.
+            </p>
           </div>
 
-          {/* Reaction stickers around the headline (wide screens only, so they never cover text). */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 mx-auto hidden max-w-6xl lg:block">
-            <Sticker icon={ThumbsUp} color="#378fe9" rotate={-12} size="lg" className="pointer-events-auto hover:scale-110 absolute top-24 left-6" />
-            <Sticker icon={Heart} color="#df704d" rotate={10} className="pointer-events-auto hover:scale-110 absolute top-72 left-20" />
-            <Sticker icon={PartyPopper} color="#6dae4f" rotate={12} size="lg" className="pointer-events-auto hover:scale-110 absolute top-28 right-8" />
-            <Sticker icon={Lightbulb} color="#f5bb5c" rotate={-8} className="pointer-events-auto hover:scale-110 absolute top-72 right-24" />
+          {/* Reaction stickers around the headline (wide screens only, so they never cover text). Drag them around. */}
+          <div className="pointer-events-none absolute inset-0 mx-auto hidden max-w-6xl lg:block">
+            <LiveSticker draggable icon="like" color="#378fe9" rot={-12} size="80px" delay={520} className="pointer-events-auto absolute top-24 left-6" />
+            <LiveSticker draggable icon="love" color="#df704d" rot={10} size="56px" delay={580} className="pointer-events-auto absolute top-72 left-20" />
+            <LiveSticker draggable icon="celebrate" color="#6dae4f" rot={12} size="80px" delay={620} className="pointer-events-auto absolute top-28 right-8" />
+            <LiveSticker draggable icon="insightful" color="#f5bb5c" rot={-8} size="56px" delay={650} className="pointer-events-auto absolute top-72 right-24" />
           </div>
-        </section>
+        </RevealGroup>
 
         {/* Folders of example posts */}
-        <section id="showcase" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
+        <RevealGroup as="section" id="showcase" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <SectionTitle description="Real moments, written up honestly. Hover a folder, or tap it, to pull the posts out.">See your story, posted.</SectionTitle>
             <FolderShowcase />
           </div>
-        </section>
+        </RevealGroup>
 
         {/* Bento */}
-        <section id="features" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
+        <RevealGroup as="section" id="features" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <SectionTitle>Everything you need to post with confidence.</SectionTitle>
             <div className="grid grid-cols-1 gap-6 text-neutral-900 lg:grid-cols-3">
               {/* What's in the studio */}
-              <article className="relative flex flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-[#fdeea0] to-[#fcd94a] p-8 ring-1 ring-black/5 lg:row-span-2">
+              <Reveal
+                as="article"
+                delay={280}
+                rise={20}
+                className="relative flex flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-[#fdeea0] to-[#fcd94a] p-8 ring-1 ring-black/5 lg:row-span-2"
+              >
                 <h3 className="text-[28px] leading-tight font-medium tracking-tight">What&apos;s in the studio</h3>
                 <ul className="mt-6 flex flex-col gap-4">
                   {STUDIO_ITEMS.map((item) => (
@@ -225,14 +269,19 @@ export function Landing() {
                   ))}
                 </ul>
                 <div className="mt-10 flex flex-wrap items-end gap-3 lg:mt-auto">
-                  <Sticker icon={ThumbsUp} color="#378fe9" rotate={-10} size="lg" />
-                  <Sticker icon={Heart} color="#df704d" rotate={8} />
-                  <Sticker icon={Lightbulb} color="#e5a823" rotate={-4} size="sm" />
+                  <LiveSticker icon="like" color="#378fe9" rot={-10} size="80px" delay={680} />
+                  <LiveSticker icon="love" color="#df704d" rot={8} size="56px" delay={740} />
+                  <LiveSticker icon="insightful" color="#e5a823" rot={-4} size="40px" delay={780} />
                 </div>
-              </article>
+              </Reveal>
 
               {/* Carousels */}
-              <article className="relative flex min-h-[340px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-[#ff8f97] to-[#f2606d] p-8 text-white ring-1 ring-black/5">
+              <Reveal
+                as="article"
+                delay={350}
+                rise={20}
+                className="relative flex min-h-[340px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-b from-[#ff8f97] to-[#f2606d] p-8 text-white ring-1 ring-black/5"
+              >
                 <h3 className="text-[28px] leading-tight font-medium tracking-tight">Carousels in a click</h3>
                 <p className="mt-3 max-w-[30ch] text-[15px] leading-6 text-white/90">Any post becomes swipeable slides. Pick a look, edit any slide, post the PDF.</p>
                 <div className="pointer-events-none absolute -right-6 -bottom-8 flex items-end" aria-hidden>
@@ -248,27 +297,37 @@ export function Landing() {
                     </div>
                   ))}
                 </div>
-                <Sticker icon={GalleryHorizontalEnd} color="#7c3aed" rotate={-12} size="sm" className="absolute bottom-32 left-8 z-30" />
-              </article>
+                <LiveSticker icon="carousel" color="#7c3aed" rot={-12} size="40px" delay={700} className="absolute bottom-32 left-8 z-30" />
+              </Reveal>
 
               {/* Polish keys */}
-              <article className="flex min-h-[340px] flex-col rounded-[28px] bg-gradient-to-b from-[#e6f7d0] to-[#b9e88a] p-8 ring-1 ring-black/5">
+              <Reveal
+                as="article"
+                delay={400}
+                rise={20}
+                className="flex min-h-[340px] flex-col rounded-[28px] bg-gradient-to-b from-[#e6f7d0] to-[#b9e88a] p-8 ring-1 ring-black/5"
+              >
                 <h3 className="text-[28px] leading-tight font-medium tracking-tight">Polish in one tap. Undo in one more.</h3>
                 <p className="mt-3 text-[15px] leading-6 text-neutral-700">Sharpen the hook, make it shorter, fix the grammar. Every change stays in your voice.</p>
                 <div className="mt-auto grid grid-cols-3 gap-3 pt-8" aria-hidden>
                   {POLISH_KEYS.map(({ icon: Icon, label, tint }) => (
                     <div key={label} className="flex flex-col items-center gap-2">
-                      <span className="flex aspect-square w-full max-w-[84px] items-center justify-center rounded-2xl bg-white shadow-[0_5px_0_0_rgba(0,0,0,0.12)] transition-[transform,box-shadow] duration-100 ease-out active:translate-y-1 active:shadow-[0_1px_0_0_rgba(0,0,0,0.12)]">
+                      <span className="flex aspect-square w-full max-w-[84px] items-center justify-center rounded-2xl bg-white shadow-[0_5px_0_0_rgba(0,0,0,0.12)] transition-[translate,box-shadow] duration-100 ease-(--ease-out) active:translate-y-1 active:shadow-[0_1px_0_0_rgba(0,0,0,0.12)]">
                         <Icon className="size-8" strokeWidth={2.25} style={{ color: tint }} />
                       </span>
                       <span className="text-xs text-neutral-700">{label}</span>
                     </div>
                   ))}
                 </div>
-              </article>
+              </Reveal>
 
               {/* Scheduling */}
-              <article className="grid grid-cols-1 items-center gap-10 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#e8f0ff] to-[#c9dbff] p-8 ring-1 ring-black/5 md:grid-cols-2 lg:col-span-2">
+              <Reveal
+                as="article"
+                delay={440}
+                rise={20}
+                className="grid grid-cols-1 items-center gap-10 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#e8f0ff] to-[#c9dbff] p-8 ring-1 ring-black/5 md:grid-cols-2 lg:col-span-2"
+              >
                 <div>
                   <h3 className="text-[28px] leading-tight font-medium tracking-tight">
                     Scheduled.
@@ -285,7 +344,7 @@ export function Landing() {
                   </Button>
                 </div>
                 <div className="relative mx-auto w-full max-w-sm pt-8" aria-hidden>
-                  <Sticker icon={Send} color="#0a66c2" rotate={12} size="sm" className="absolute -top-1 -right-2 z-30" />
+                  <LiveSticker icon="send" color="#0a66c2" rot={12} size="40px" delay={760} className="absolute -top-1 -right-2 z-30" />
                   <div className="mx-4 flex items-center gap-3 rounded-2xl bg-white/70 px-4 py-3 shadow-sm">
                     <span className="flex size-8 items-center justify-center rounded-lg bg-amber-100">
                       <CalendarClock className="size-4 text-amber-600" />
@@ -309,72 +368,103 @@ export function Landing() {
                     <span className="rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white">View</span>
                   </div>
                 </div>
-              </article>
+              </Reveal>
             </div>
           </div>
-        </section>
+        </RevealGroup>
 
-        {/* Carousel looks */}
-        <section id="carousels" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
-          <div className="mx-auto max-w-6xl">
+        {/* Carousel looks: a strip that drifts left to right, within the content width */}
+        <RevealGroup as="section" id="carousels" className="scroll-mt-16 py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <SectionTitle description="Change the look, edit any slide, then post the PDF to LinkedIn or download it.">
               Eight looks. Your words on every slide.
             </SectionTitle>
-            <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-8 lg:gap-3">
-              {THEME_KEYS.map((key, i) => (
-                <li key={key} className="shrink-0 snap-start">
-                  <div className="overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5 transition-transform duration-200 ease-out hover:-translate-y-1 hover:-rotate-2">
-                    <ScaledSlide
-                      width={128}
-                      slide={EXAMPLE_SLIDES[i % EXAMPLE_SLIDES.length]!}
-                      index={i % EXAMPLE_SLIDES.length}
-                      total={3}
-                      design={design(key)}
-                      avatarSrc={null}
-                    />
-                  </div>
-                  <p className="mt-2 text-center text-xs text-muted-foreground">{THEMES[key].name}</p>
-                </li>
-              ))}
-            </ul>
           </div>
-        </section>
+          <Reveal delay={280} rise={12} className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="marquee overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+              {/* Each copy holds the eight looks twice, so it's always wider than the strip and the loop never shows a gap. */}
+              <div className="marquee-track flex w-max" style={{ "--marquee-duration": "60s" } as React.CSSProperties}>
+                {[0, 1].map((copy) => (
+                  <ul key={copy} aria-hidden={copy === 1 ? true : undefined} className={cn("flex shrink-0 gap-4 pr-4", copy === 1 && "marquee-copy")}>
+                    {[0, 1].flatMap((rep) =>
+                      THEME_KEYS.map((key, i) => (
+                        <li
+                          key={`${rep}-${key}`}
+                          aria-hidden={rep === 1 ? true : undefined}
+                          className={cn("w-32 shrink-0", rep === 1 && "marquee-copy")}
+                        >
+                          <div className="overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5 transition-transform duration-200 ease-(--ease-out) hover:-translate-y-1 hover:-rotate-2">
+                            <ScaledSlide
+                              width={128}
+                              slide={EXAMPLE_SLIDES[i % EXAMPLE_SLIDES.length]!}
+                              index={i % EXAMPLE_SLIDES.length}
+                              total={3}
+                              design={design(key)}
+                              avatarSrc={null}
+                            />
+                          </div>
+                          <p className="mt-2 text-center text-xs text-muted-foreground">{THEMES[key].name}</p>
+                        </li>
+                      )),
+                    )}
+                  </ul>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        </RevealGroup>
 
         {/* FAQ */}
-        <section id="faq" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
+        <RevealGroup as="section" id="faq" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-3xl">
             <SectionTitle>Questions people ask.</SectionTitle>
-            <div className="divide-y rounded-[28px] border bg-card">
+            <Reveal delay={280} rise={12} className="divide-y rounded-[28px] border bg-card">
               {FAQ.map((item) => (
                 <details key={item.q} className="group px-6 py-5 sm:px-8">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
                     {item.q}
-                    <span className="text-xl leading-none text-muted-foreground transition-transform group-open:rotate-45" aria-hidden>
+                    <span className="text-xl leading-none text-muted-foreground transition-transform duration-200 ease-(--ease-out) group-open:rotate-45" aria-hidden>
                       +
                     </span>
                   </summary>
                   <p className="mt-3 text-sm leading-6 text-muted-foreground">{item.a}</p>
                 </details>
               ))}
-            </div>
+            </Reveal>
           </div>
-        </section>
+        </RevealGroup>
 
-        {/* Closing CTA */}
-        <section className="px-4 pb-16 sm:px-6 sm:pb-24">
-          <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-6 overflow-hidden rounded-[32px] bg-neutral-950 px-6 py-16 text-center text-white sm:py-20">
-            <LogoMark className="size-11 rounded-xl bg-white text-neutral-900 [&_svg]:size-5" />
-            <h2 className="max-w-2xl text-4xl font-medium tracking-tight text-balance sm:text-5xl">Ready to post what you actually did?</h2>
-            <p className="max-w-md text-white/70">Your next event is the perfect first post. It takes a few minutes.</p>
-            <Button size="lg" className="h-12 rounded-full bg-white px-6 text-[15px] text-neutral-900 hover:bg-white/90" asChild>
-              <Link href="/sign-up">
-                Get started <ArrowRight />
-              </Link>
-            </Button>
-            <Sticker icon={ThumbsUp} color="#378fe9" rotate={-14} className="absolute top-8 left-8 hidden sm:inline-flex" />
-            <Sticker icon={PartyPopper} color="#6dae4f" rotate={12} className="absolute right-10 bottom-10 hidden sm:inline-flex" />
-          </div>
-        </section>
+        {/* Closing CTA: press anywhere in the box to drop letters (hold to pour). */}
+        <RevealGroup as="section" className="px-4 pb-16 sm:px-6 sm:pb-24">
+          {/* The box itself stays put; its contents enter (one entrance, not two). The letters fall behind them. */}
+          <GravityBox className="relative mx-auto flex min-h-[420px] max-w-6xl cursor-pointer flex-col items-center justify-center gap-6 overflow-hidden rounded-[32px] bg-neutral-950 px-6 py-16 text-center text-white sm:py-20">
+            <Reveal rise={0} blur={0} className="relative z-10">
+              <LogoMark className="size-11 rounded-xl bg-white text-neutral-900 [&_svg]:size-5" />
+            </Reveal>
+            <RevealWords
+              as="h2"
+              text="Ready to post what you actually did?"
+              delay={80}
+              spread={260}
+              className="relative z-10 max-w-2xl text-4xl font-medium tracking-tight text-balance sm:text-5xl"
+            />
+            <Reveal as="p" delay={340} rise={8} blur={0} className="relative z-10 max-w-md text-white/70">
+              Your next event is the perfect first post. It takes a few minutes.
+            </Reveal>
+            <Reveal delay={420} rise={8} blur={0} className="relative z-10">
+              <Button size="lg" className="h-12 rounded-full bg-white px-6 text-[15px] text-neutral-900 hover:bg-white/90" asChild>
+                <Link href="/sign-up">
+                  Get started <ArrowRight />
+                </Link>
+              </Button>
+            </Reveal>
+            <Reveal as="p" delay={600} rise={0} blur={0} className="relative z-10 text-xs text-white/40">
+              Psst: click anywhere in here. Hold to pour.
+            </Reveal>
+            <LiveSticker icon="like" color="#378fe9" rot={-14} size="56px" delay={520} className="absolute top-8 left-8 z-10 hidden sm:block" />
+            <LiveSticker icon="celebrate" color="#6dae4f" rot={12} size="56px" delay={580} className="absolute right-10 bottom-10 z-10 hidden sm:block" />
+          </GravityBox>
+        </RevealGroup>
       </main>
 
       <SiteFooter />
