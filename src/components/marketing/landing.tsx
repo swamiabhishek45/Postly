@@ -9,8 +9,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Logo, LogoMark } from "@/components/layout/logo";
 import { ScaledSlide } from "@/components/carousel/slide";
+import { FaqSection } from "@/components/marketing/faq-section";
 import { FolderShowcase } from "@/components/marketing/folder-showcase";
 import { GravityBox } from "@/components/marketing/gravity-box";
+import { MobileNav } from "@/components/marketing/mobile-nav";
 import { MomentsGrid } from "@/components/marketing/moments-grid";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { LiveSticker, Reveal, RevealGroup, RevealWords } from "@/components/marketing/motion";
@@ -39,6 +41,13 @@ const design = (theme: CarouselDesign["theme"]): CarouselDesign => ({
   name: "Your name",
   handle: "What you do",
 });
+
+const NAV_LINKS = [
+  { href: "#showcase", label: "Examples" },
+  { href: "#features", label: "Features" },
+  { href: "#carousels", label: "Carousels" },
+  { href: "#faq", label: "FAQ" },
+];
 
 const FAQ = [
   {
@@ -72,28 +81,25 @@ const FAQ = [
 ];
 
 function AuthActions({ compact = false }: { compact?: boolean }) {
+  const pill = "h-10 rounded-full bg-neutral-900 px-4 text-white hover:bg-neutral-800";
   return (
-    <Suspense fallback={<div className="h-8 w-32" />}>
+    <Suspense fallback={<div className="h-10 w-32" />}>
       <Show
         when="signed-in"
         fallback={
-          <div className="flex items-center gap-2">
-            {compact ? (
-              <Button variant="ghost" className="hidden sm:inline-flex" asChild>
-                <Link href="/sign-in">Sign in</Link>
-              </Button>
-            ) : (
-              <Button variant="ghost" asChild>
-                <Link href="/sign-in">Sign in</Link>
-              </Button>
-            )}
-            <Button asChild>
-              <Link href="/sign-up">Get started</Link>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" className={cn("rounded-full hover:bg-black/5", compact && "hidden sm:inline-flex")} asChild>
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+            <Button className={pill} asChild>
+              <Link href="/sign-up">
+                Get started <ArrowRight />
+              </Link>
             </Button>
           </div>
         }
       >
-        <Button asChild>
+        <Button className={pill} asChild>
           <Link href="/dashboard">
             Open the app <ArrowRight />
           </Link>
@@ -150,26 +156,24 @@ export function Landing() {
   return (
     // Always light, on pure white, whatever theme the app is in.
     <div className="theme-light min-h-dvh bg-white text-foreground [--background:oklch(1_0_0)]">
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" aria-label="Apptics home">
-            <Logo />
-          </Link>
-          <nav aria-label="Sections" className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
-            <a href="#showcase" className="hover:text-foreground">
-              Examples
-            </a>
-            <a href="#features" className="hover:text-foreground">
-              Features
-            </a>
-            <a href="#carousels" className="hover:text-foreground">
-              Carousels
-            </a>
-            <a href="#faq" className="hover:text-foreground">
-              FAQ
-            </a>
-          </nav>
-          <AuthActions compact />
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
+        <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 rounded-full bg-neutral-100/85 pr-2 pl-5 ring-1 ring-black/5 backdrop-blur-md">
+          <div className="flex items-center gap-8">
+            <Link href="/" aria-label="Apptics home">
+              <Logo />
+            </Link>
+            <nav aria-label="Sections" className="hidden items-center gap-1 text-sm font-medium text-neutral-700 md:flex">
+              {NAV_LINKS.map((link) => (
+                <a key={link.href} href={link.href} className="rounded-full px-3 py-1.5 transition-colors hover:bg-black/5 hover:text-neutral-900">
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <div className="flex items-center gap-1">
+            <AuthActions compact />
+            <MobileNav links={NAV_LINKS} />
+          </div>
         </div>
       </header>
 
@@ -218,7 +222,7 @@ export function Landing() {
         </RevealGroup>
 
         {/* Folders of example posts */}
-        <RevealGroup as="section" id="showcase" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
+        <RevealGroup as="section" id="showcase" className="scroll-mt-24 px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <SectionTitle description="Real moments, written up honestly. Hover a folder, or tap it, to pull the posts out.">See your story, posted.</SectionTitle>
             <FolderShowcase />
@@ -226,7 +230,7 @@ export function Landing() {
         </RevealGroup>
 
         {/* Moments grid: a frosted panel of five cards */}
-        <RevealGroup as="section" id="features" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
+        <RevealGroup as="section" id="features" className="scroll-mt-24 px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <SectionTitle description="From the first draft to the post going live, every step keeps your words, your facts and your timing.">
               Built around what you actually did.
@@ -236,7 +240,7 @@ export function Landing() {
         </RevealGroup>
 
         {/* Carousel looks: a strip that drifts left to right, within the content width */}
-        <RevealGroup as="section" id="carousels" className="scroll-mt-16 py-14 sm:py-20">
+        <RevealGroup as="section" id="carousels" className="scroll-mt-24 py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <SectionTitle description="Change the look, edit any slide, then post the PDF to LinkedIn or download it.">
               Eight looks. Your words on every slide.
@@ -277,24 +281,7 @@ export function Landing() {
         </RevealGroup>
 
         {/* FAQ */}
-        <RevealGroup as="section" id="faq" className="scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
-          <div className="mx-auto max-w-3xl">
-            <SectionTitle>Questions people ask.</SectionTitle>
-            <Reveal delay={280} rise={12} className="divide-y rounded-[28px] border bg-card">
-              {FAQ.map((item) => (
-                <details key={item.q} className="group px-6 py-5 sm:px-8">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-                    {item.q}
-                    <span className="text-xl leading-none text-muted-foreground transition-transform duration-200 ease-(--ease-out) group-open:rotate-45" aria-hidden>
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-sm leading-6 text-muted-foreground">{item.a}</p>
-                </details>
-              ))}
-            </Reveal>
-          </div>
-        </RevealGroup>
+        <FaqSection items={FAQ} />
 
         {/* Closing CTA: press anywhere in the box to drop letters (hold to pour). */}
         <RevealGroup as="section" className="px-4 pb-16 sm:px-6 sm:pb-24">
