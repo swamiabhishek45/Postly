@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /**
  * Chip input for short plain-text values (names, organisations, phrases).
  * Enter or comma adds; Backspace on an empty input removes the last chip;
- * pasting "Aman, Aditya" adds both.
+ * pasting "John, Jane" adds both.
  */
 export function TagInput({
   id,

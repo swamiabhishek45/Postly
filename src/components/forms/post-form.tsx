@@ -85,7 +85,7 @@ export function PostForm({
           <Field label="Event name" htmlFor="event-name" required error={errors.event?.name?.message}>
             <Input
               id="event-name"
-              placeholder={hints?.eventName ?? "e.g. Cafe Compute"}
+              placeholder={hints?.eventName ?? "e.g. AI Summit"}
               aria-invalid={errors.event?.name ? true : undefined}
               {...register("event.name")}
             />
@@ -185,7 +185,7 @@ export function PostForm({
               control={control}
               name="people.thanks"
               render={({ field }) => (
-                <TagInput id="people-thanks" value={field.value} onChange={field.onChange} placeholder="e.g. Aman, Aditya" ariaDescribedBy="people-thanks-hint" />
+                <TagInput id="people-thanks" value={field.value} onChange={field.onChange} placeholder="e.g. John, Jane" ariaDescribedBy="people-thanks-hint" />
               )}
             />
           </Field>
@@ -194,7 +194,7 @@ export function PostForm({
               control={control}
               name="people.mentions"
               render={({ field }) => (
-                <TagInput id="people-mentions" value={field.value} onChange={field.onChange} placeholder="e.g. Chentan, Anvani" ariaDescribedBy="people-mentions-hint" />
+                <TagInput id="people-mentions" value={field.value} onChange={field.onChange} placeholder="e.g. Alex, Sofia" ariaDescribedBy="people-mentions-hint" />
               )}
             />
           </Field>
@@ -203,7 +203,7 @@ export function PostForm({
               control={control}
               name="people.organizations"
               render={({ field }) => (
-                <TagInput id="people-orgs" value={field.value} onChange={field.onChange} max={15} placeholder="e.g. GDG Pune" ariaDescribedBy="people-orgs-hint" />
+                <TagInput id="people-orgs" value={field.value} onChange={field.onChange} max={15} placeholder="e.g. KCD Pune" ariaDescribedBy="people-orgs-hint" />
               )}
             />
           </Field>
