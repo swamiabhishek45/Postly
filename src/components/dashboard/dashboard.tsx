@@ -56,7 +56,7 @@ export function Dashboard() {
     <PageContainer>
       <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
             {hello}
             {settingsLoaded && firstName ? `, ${firstName}` : ""}
           </h1>

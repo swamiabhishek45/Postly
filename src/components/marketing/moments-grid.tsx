@@ -58,7 +58,7 @@ function Card({ delay, className, children }: { delay: number; className: string
 function CardText({ title, body, tone }: { title: string; body: string; tone: string }) {
   return (
     <div className="relative z-10">
-      <h3 className={cn("text-[22px] leading-tight font-medium tracking-tight", tone)}>{title}</h3>
+      <h3 className={cn("text-[22px] leading-tight font-semibold tracking-[-0.03em]", tone)}>{title}</h3>
       <p className={cn("mt-2.5 max-w-[34ch] text-[15px] leading-6 opacity-80", tone)}>{body}</p>
     </div>
   );

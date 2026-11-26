@@ -280,6 +280,11 @@
   animation: marquee-right var(--marquee-duration, 45s) linear infinite;
 }
 
+/* Same loop, drifting right to left. */
+.marquee-track--left {
+  animation-direction: reverse;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .marquee:hover .marquee-track {
     animation-play-state: paused;

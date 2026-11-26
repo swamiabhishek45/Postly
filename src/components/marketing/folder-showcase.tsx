@@ -132,7 +132,7 @@ export function FolderShowcase() {
                 />
               </div>
             </div>
-            <figcaption className="text-2xl font-medium tracking-tight text-foreground/80">{folder.label}</figcaption>
+            <figcaption className="text-2xl font-semibold tracking-[-0.03em] text-foreground/80">{folder.label}</figcaption>
           </Reveal>
         ))}
       </div>

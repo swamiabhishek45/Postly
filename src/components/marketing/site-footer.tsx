@@ -163,11 +163,13 @@ export function SiteFooter() {
       {/* Tagline and links */}
       <div className="relative z-10 mx-auto grid max-w-5xl gap-12 lg:grid-cols-[1fr_1.6fr] lg:gap-14">
         <Reveal className="mb-8 flex flex-col justify-between text-center lg:text-left">
-          <p className="text-3xl leading-[1.1] font-normal tracking-tight text-zinc-900 sm:text-4xl">
+          <p className="text-3xl leading-[1.1] font-semibold tracking-[-0.035em] text-zinc-900 sm:text-4xl">
             Write it honestly.
             <br />
-            Post it proudly
-            <InlineSticker icon={ThumbsUp} color="#378fe9" />
+            <span className="text-zinc-400">
+              Post it proudly
+              <InlineSticker icon={ThumbsUp} color="#378fe9" />
+            </span>
           </p>
           <p className="mt-5 text-[11px] leading-relaxed text-zinc-500">Apptics. Write about what you actually did.</p>
         </Reveal>

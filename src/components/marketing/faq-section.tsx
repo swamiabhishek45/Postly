@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Mail, Plus, X } from "lucide-react";
+import { Mail, MessageCircle, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Reveal, RevealGroup, RevealWords } from "@/components/marketing/motion";
+import { Reveal, RevealGroup } from "@/components/marketing/motion";
+import { IconTile, StackedTitle } from "@/components/marketing/stacked-title";
 import { cn } from "@/lib/utils";
 
 // TODO: replace with the real support inbox.
@@ -20,8 +21,12 @@ export function FaqSection({ items }: { items: FaqItem[] }) {
     <RevealGroup as="section" id="faq" className="scroll-mt-24 px-4 py-14 sm:px-6 sm:py-20">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-16">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <RevealWords as="h2" text="Questions." spread={120} className="text-5xl font-semibold tracking-[-0.04em] sm:text-6xl" />
-          <Reveal as="p" delay={160} rise={8} className="mt-5 max-w-sm text-lg leading-relaxed text-pretty text-muted-foreground">
+          <StackedTitle
+            className="text-5xl sm:text-6xl"
+            lead={<>Questions,</>}
+            rest={<>answered <IconTile icon={MessageCircle} className="rotate-[6deg] bg-[#378fe9] text-white" /></>}
+          />
+          <Reveal as="p" delay={260} rise={8} className="mt-5 max-w-sm text-lg leading-relaxed text-pretty text-muted-foreground">
             Everything you might want to know before your first post.
           </Reveal>
           <Reveal delay={240} rise={12} className="mt-8 max-w-sm rounded-3xl bg-neutral-100 p-5">
