@@ -525,7 +525,7 @@ export function CreateStudio() {
             {!draftId ? (
               <div className="mb-5">
                 <p className="mb-2 text-xs font-medium text-muted-foreground">Start from a template</p>
-                <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+                <div className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
                   {TEMPLATES.map((t) => (
                     <button
                       key={t.slug}
@@ -577,9 +577,9 @@ export function CreateStudio() {
 
             {/* After the last section (photos), where the form naturally ends. */}
             <div className="mt-8 flex flex-col items-center gap-2.5">
-              <div className="flex items-center justify-center gap-2">
+              <div className="flex w-full items-center gap-2">
                 {hasVariations ? (
-                  <Button variant="outline" size="lg" onClick={() => setView("write")}>
+                  <Button variant="outline" size="lg" className="h-12" onClick={() => setView("write")}>
                     Back to editor
                   </Button>
                 ) : null}
@@ -589,7 +589,7 @@ export function CreateStudio() {
                   busyLabel="Generating…"
                   disabled={!generating && !config.ai.configured}
                   size="lg"
-                  className="min-w-44 px-6"
+                  className="h-12 flex-1 px-6 text-[15px]"
                 >
                   {hasVariations ? "Regenerate posts" : "Generate posts"}
                 </ActionButton>

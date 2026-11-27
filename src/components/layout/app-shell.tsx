@@ -5,14 +5,10 @@ import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
   CalendarDays,
-  Cloud,
-  CloudOff,
   FileText,
   GalleryHorizontalEnd,
-  HardDrive,
   Home,
   LayoutTemplate,
-  Loader2,
   Menu,
   PenLine,
   Plus,
@@ -22,8 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useApp, useDrafts, useSyncStatus } from "@/components/providers/app-provider";
+import { useApp, useDrafts } from "@/components/providers/app-provider";
 import { CaptureBox } from "@/components/capture/quick-capture";
 import { AccountButton, AccountProvider } from "@/components/account/account";
 import { BillingProvider, useBilling } from "@/components/billing/billing-provider";
@@ -117,38 +112,6 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** Whether the local copy matches the server, in a few words. */
-function SyncIndicator() {
-  const { config } = useApp();
-  const status = useSyncStatus();
-  if (config.storage === "local") {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground" tabIndex={0}>
-            <HardDrive className="size-3.5" aria-hidden /> Saved in this browser
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-60">
-          Supabase isn&apos;t configured, so drafts and settings are stored in this browser only. See the README for setup.
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-  const [Icon, label, tone] = !status.online
-    ? [CloudOff, "Offline · showing your saved copy", "text-warning"]
-    : status.saving
-      ? [Loader2, "Saving…", "text-muted-foreground"]
-      : status.error
-        ? [CloudOff, "Couldn't refresh", "text-warning"]
-        : [Cloud, "Synced", "text-muted-foreground"];
-  return (
-    <span className={cn("flex items-center gap-1.5 text-xs", tone)} aria-live="polite">
-      <Icon className={cn("size-3.5", status.saving && "animate-spin")} aria-hidden /> {label}
-    </span>
-  );
-}
-
 /** Free posts and carousels left, or the credit balance, with a way to buy more. */
 function CreditsLine() {
   const { status, openPaywall } = useBilling();
@@ -177,9 +140,6 @@ function AccountFooter() {
   return (
     <div className="flex flex-col gap-2">
       <CreditsLine />
-      <div className="px-2.5">
-        <SyncIndicator />
-      </div>
       <div className="flex items-center gap-2 rounded-md px-2.5 py-1.5">
         <AccountButton />
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{config.user?.name || config.user?.email}</span>

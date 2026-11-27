@@ -433,7 +433,7 @@ function Peek({
         <StagePill stage={stage} label={stageLabel(draft)} />
         <span className="text-xs text-muted-foreground">edited {formatRelative(draft.updatedAt)}</span>
       </div>
-      <div className="max-h-[calc(100dvh-20rem)] overflow-y-auto px-4 py-4">
+      <div className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-h-[calc(100dvh-20rem)] overflow-y-auto px-4 py-4">
         <h2 className="text-lg font-semibold tracking-[-0.02em]">{draft.title}</h2>
         {draft.finalContent ? (
           <div className="mt-3 rounded-[14px] bg-muted/50 p-3.5">
