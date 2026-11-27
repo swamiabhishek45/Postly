@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePublished } from "@/components/providers/app-provider";
-import { AppTitle, TitleTile } from "@/components/layout/app-title";
 import { Panel } from "@/components/shared/panel";
 import { PageContainer } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -69,18 +68,10 @@ function PostRow({ post }: { post: PublishedPost }) {
 
 export function PublishedView() {
   const { published, ready } = usePublished();
-  const live = published.filter((p) => p.status === "published").length;
 
   return (
     <PageContainer>
-      <AppTitle
-        lead={
-          <>
-            {ready && live ? `${live} post${live === 1 ? "" : "s"}` : "Nothing"} out there <TitleTile icon={Send} color="#6dae4f" />
-          </>
-        }
-        rest="Everything you've sent, simulated or tried."
-      />
+      <h1 className="sr-only">Published</h1>
       {!ready ? null : !published.length ? (
         <EmptyState
           icon={Send}

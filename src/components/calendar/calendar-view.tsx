@@ -30,7 +30,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useApp, useDrafts, usePublished } from "@/components/providers/app-provider";
-import { AppTitle, TitleTile } from "@/components/layout/app-title";
 import { Panel } from "@/components/shared/panel";
 import { draftStage } from "@/lib/drafts/insights";
 import { PageContainer } from "@/components/layout/page-header";
@@ -77,8 +76,6 @@ export function CalendarView() {
   };
   const goToday = () => selectDay(new Date());
 
-  const upcomingCount = drafts.filter((d) => d.status === "scheduled").length;
-
   /** Dropping a draft on a day opens the scheduler on that day (it checks the time and LinkedIn). */
   const dropOn = (day: Date, id: string) => {
     setDragOver(null);
@@ -108,21 +105,7 @@ export function CalendarView() {
 
   return (
     <PageContainer className="max-w-7xl">
-      <AppTitle
-        lead={
-          <>
-            {ready && upcomingCount ? `${upcomingCount} post${upcomingCount === 1 ? "" : "s"}` : "Nothing"} lined up <TitleTile icon={CalendarDays} color="#378fe9" />
-          </>
-        }
-        rest="Drag a draft onto a day to schedule it."
-        actions={
-          <Button size="lg" className="rounded-full" asChild>
-            <Link href="/create">
-              <PenLine /> New post
-            </Link>
-          </Button>
-        }
-      />
+      <h1 className="sr-only">Calendar</h1>
 
       {attention.length ? (
         <div role="alert" className="app-enter mb-6 flex flex-col gap-2 rounded-[20px] bg-[#df704d]/[0.07] p-3 ring-1 ring-[#df704d]/25 sm:flex-row sm:items-center">
@@ -181,6 +164,11 @@ export function CalendarView() {
               {format(month, "MMMM yyyy")}
             </h2>
             <div className="flex items-center gap-1">
+              <Button size="sm" className="mr-1 rounded-full" asChild>
+                <Link href="/create">
+                  <PenLine /> New post
+                </Link>
+              </Button>
               <Button variant="outline" size="sm" onClick={goToday}>
                 Today
               </Button>

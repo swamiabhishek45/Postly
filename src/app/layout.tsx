@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full bg-background">
         <ClerkProvider appearance={{ theme: shadcn }} signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/dashboard">
           <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-          <Toaster position="bottom-left" closeButton mobileOffset={{ bottom: 88 }} />
+          <Toaster position="bottom-left" closeButton mobileOffset={{ top: 12 }} />
         </ClerkProvider>
       </body>
     </html>

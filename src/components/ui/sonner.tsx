@@ -1,11 +1,23 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import { useTheme } from "@/hooks/use-theme"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
-const Toaster = ({ ...props }: ToasterProps) => {
+/** Sonner's own phone breakpoint: below it toasts span the screen. */
+const PHONE = "(max-width: 599px)"
+
+function subscribePhone(onChange: () => void) {
+  const query = window.matchMedia(PHONE)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
+/** On phones toasts drop in from the top, like system notifications; elsewhere they keep `position`. */
+const Toaster = ({ position, ...props }: ToasterProps) => {
   const { resolved } = useTheme()
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false)
 
   return (
     <Sonner
@@ -42,6 +54,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         },
       }}
       {...props}
+      position={phone ? "top-center" : position}
     />
   )
 }

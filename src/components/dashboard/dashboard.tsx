@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { format } from "date-fns";
-import { ArrowRight, Check, Flame, Lightbulb, PenLine, Snowflake } from "lucide-react";
+import { ArrowRight, Check, Flame, PenLine, Snowflake } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp, useDrafts, usePublished } from "@/components/providers/app-provider";
 import { PageContainer } from "@/components/layout/page-header";
-import { AppTitle, TitleTile } from "@/components/layout/app-title";
 import { CaptureBox } from "@/components/capture/quick-capture";
 import { DraftCard } from "@/components/drafts/draft-card";
 import { Panel } from "@/components/shared/panel";
@@ -22,19 +21,6 @@ const TEMPLATE_COLORS = ["#378fe9", "#df704d", "#6dae4f", "#8b7cf6"];
 
 const noop = () => () => {};
 
-/** Time-of-day greeting computed only in the browser (the server can't know the user's local time). */
-function useGreeting() {
-  return useSyncExternalStore(noop, greeting, () => "Hello");
-}
-
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 5) return "Up late";
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 /** "Now" in the browser (null while hydrating: the server doesn't know the viewer's timezone). */
 function useNow(): Date | null {
   return useSyncExternalStore(noop, nowSnapshot, () => null);
@@ -46,11 +32,9 @@ function nowSnapshot() {
 }
 
 export function Dashboard() {
-  const { settings, settingsLoaded, sync } = useApp();
+  const { sync } = useApp();
   const { drafts, ready } = useDrafts();
-  const hello = useGreeting();
   const now = useNow();
-  const firstName = settings.displayName.trim().split(/\s+/)[0];
 
   const unpublished = useMemo(() => drafts.filter((d) => d.status !== "published"), [drafts]);
   const cold = useMemo(() => (now ? goingCold(unpublished, now).slice(0, 3) : []), [unpublished, now]);
@@ -63,19 +47,7 @@ export function Dashboard() {
 
   return (
     <PageContainer>
-      <AppTitle
-        lead={
-          <>
-            {hello}
-            {settingsLoaded && firstName ? `, ${firstName}` : ""}.
-          </>
-        }
-        rest={
-          <>
-            What happened <TitleTile icon={Lightbulb} color="#f5bb5c" dark tilt={-8} /> this week?
-          </>
-        }
-      />
+      <h1 className="sr-only">Home</h1>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-8">

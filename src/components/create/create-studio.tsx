@@ -649,29 +649,25 @@ export function CreateStudio() {
                     refineDisabled={!config.ai.configured || current.content.trim().length < 20}
                   />
 
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Button variant="ghost" onClick={() => setView("details")}>
-                      <ArrowLeft /> Edit details
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      disabled={saving || !current.content.trim()}
+                      onClick={async () => {
+                        try {
+                          const id = dirty || !draftId ? await save({ silent: true }) : draftId;
+                          router.push(`/carousel?draft=${id}`);
+                        } catch {
+                          // save() already showed the error.
+                        }
+                      }}
+                    >
+                      <GalleryHorizontalEnd /> Make a carousel
                     </Button>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        disabled={saving || !current.content.trim()}
-                        onClick={async () => {
-                          try {
-                            const id = dirty || !draftId ? await save({ silent: true }) : draftId;
-                            router.push(`/carousel?draft=${id}`);
-                          } catch {
-                            // save() already showed the error.
-                          }
-                        }}
-                      >
-                        <GalleryHorizontalEnd /> Make a carousel
-                      </Button>
-                      <Button variant="outline" onClick={requestGenerate} disabled={!config.ai.configured || refining !== null}>
-                        <RefreshCw /> Regenerate all
-                      </Button>
-                    </div>
+                    <Button variant="outline" className="w-full" onClick={requestGenerate} disabled={!config.ai.configured || refining !== null}>
+                      <RefreshCw /> Regenerate all
+                    </Button>
                   </div>
                 </>
               ) : null}
@@ -686,9 +682,6 @@ export function CreateStudio() {
                   avatarUrl={previewAvatar}
                   images={images}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Visual preview only. Your photo, name and headline come from Settings, then your LinkedIn account.
-                </p>
               </div>
             </aside>
           </div>
