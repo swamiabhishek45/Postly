@@ -68,3 +68,17 @@ export function linkedInEnv() {
   if (!read("CLERK_SECRET_KEY")) missing.push("CLERK_SECRET_KEY");
   return { apiVersion, missing, configured: missing.length === 0 };
 }
+
+/**
+ * Razorpay sells credit packs. The key id is public (Checkout needs it); the secrets stay here.
+ * The webhook secret is optional: the browser's verified callback already credits a payment,
+ * and the webhook only covers a tab closed before that call finished.
+ */
+export function razorpayEnv() {
+  const keyId = read("RAZORPAY_KEY_ID");
+  const keySecret = read("RAZORPAY_KEY_SECRET");
+  const missing: string[] = [];
+  if (!keyId) missing.push("RAZORPAY_KEY_ID");
+  if (!keySecret) missing.push("RAZORPAY_KEY_SECRET");
+  return { keyId, keySecret, webhookSecret: read("RAZORPAY_WEBHOOK_SECRET"), missing, configured: missing.length === 0 };
+}

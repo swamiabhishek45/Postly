@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateCarouselSlides } from "@/lib/ai/engine";
 import { getRequestContext } from "@/lib/api/context";
+import { withCharge } from "@/lib/billing/ledger";
 import { clientKey, handler, parseBody } from "@/lib/api/server";
 import { LINKEDIN_POST_LIMIT } from "@/lib/content/text";
 import { rateLimit } from "@/lib/rate-limit";
@@ -20,6 +21,7 @@ export const POST = handler(async (request: Request) => {
   const ctx = await getRequestContext();
   rateLimit(`carousel:${clientKey(request, ctx.userId)}`, { limit: 15, windowMs: 60_000 });
   const input = await parseBody(request, bodySchema);
-  const slides = await generateCarouselSlides({ ...input, signal: request.signal });
+  // Each AI carousel counts once: free allowance first, then credits. Refunded if it fails.
+  const slides = await withCharge(ctx.userId, "carousel", () => generateCarouselSlides({ ...input, signal: request.signal }));
   return NextResponse.json({ slides });
 });

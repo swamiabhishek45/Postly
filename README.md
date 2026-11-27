@@ -138,6 +138,15 @@ Generated variations are saved as a draft automatically, so AI output is never l
 
 Photos are resized in the browser (longest edge 1600px, JPEG) and saved with the draft. When you publish, they're sent with the request and uploaded through LinkedIn's Images API (`initializeUpload` → PUT the bytes → reference the `urn:li:image:…` in the post). One photo is posted as `content.media`, two or more as a `content.multiImage` carousel, in the order shown. This uses the same `w_member_social` scope as text posts. Because up to 6 photos travel in one request, `next.config.ts` raises `experimental.proxyClientMaxBodySize` to 16 MB.
 
+### Pricing and payments
+
+Every account gets **3 free posts** (each Generate or Regenerate counts as one) and **2 free AI carousels** ("Write slides with AI" or "Rewrite with AI"). Splitting a post into slides and the editor's rewrite actions are free. After that, posts cost 1 credit and carousels 2, from a **₹69 pack of 50 credits** sold through Razorpay. The numbers live in `src/lib/billing/plans.ts`, which the landing page reads too.
+
+- The server charges before generating and refunds if generation fails. A request with nothing left gets `402 PAYMENT_REQUIRED`, and the app shows the paywall.
+- Usage and credit balances are kept in each user's Clerk **private metadata**, so they work with or without Supabase.
+- Buying: `POST /api/billing/order` creates a Razorpay order, Checkout takes the payment, and `POST /api/billing/verify` checks the signature, reads the order back from Razorpay (owner, pack and amount) and adds the credits. `POST /api/billing/webhook` does the same from Razorpay's side. Each order is credited once.
+- Updates for one user are serialized within a server process. Clerk metadata has no atomic update, so on several instances two simultaneous requests could race. For strict accounting, move the ledger to a database table.
+
 ### Mentions
 
 Names are written as plain text. Clickable LinkedIn mentions need member URNs and API support, so the app doesn't pretend. Profile URLs are kept with the draft for tagging manually after publishing.

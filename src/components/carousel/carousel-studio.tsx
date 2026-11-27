@@ -40,6 +40,8 @@ import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ChoiceGroup } from "@/components/forms/choice-group";
 import { useOAuthResult } from "@/hooks/use-oauth-result";
+import { useBilling } from "@/components/billing/billing-provider";
+import { allowanceLabel } from "@/lib/billing/plans";
 import { apiFetch, errorMessage } from "@/lib/api/client";
 import { downloadBytes, pdfFilename, renderCarouselPdf } from "@/lib/carousel/export";
 import { slidesFromPost } from "@/lib/carousel/split";
@@ -148,6 +150,7 @@ type Panel = "slide" | "design";
 
 function CarouselEditor({ draftId }: { draftId: string }) {
   const { store, settings, linkedin, config } = useApp();
+  const billing = useBilling();
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -222,6 +225,8 @@ function CarouselEditor({ draftId }: { draftId: string }) {
     const post = draft.finalContent;
     let slides: CarouselSlide[];
     if (mode === "ai") {
+      // Out of free carousels and credits: offer credits instead of a request the server would refuse.
+      if (!billing.ensure("carousel")) return;
       setWriting(true);
       try {
         const result = await apiFetch<{ slides: CarouselSlide[] }>("/api/carousel", {
@@ -235,10 +240,11 @@ function CarouselEditor({ draftId }: { draftId: string }) {
         });
         slides = result.slides;
       } catch (error) {
-        toast.error(errorMessage(error, "Couldn't write the slides."));
+        if (!billing.handlePaymentError(error, "carousel")) toast.error(errorMessage(error, "Couldn't write the slides."));
         return;
       } finally {
         setWriting(false);
+        void billing.refresh();
       }
     } else {
       slides = slidesFromPost(post, { eyebrow: draft.eventName });
@@ -369,7 +375,10 @@ function CarouselEditor({ draftId }: { draftId: string }) {
                   {!config.ai.configured ? (
                     <p className="text-xs text-muted-foreground">AI isn&apos;t configured on the server, so splitting your post is the way to go.</p>
                   ) : (
-                    <p className="text-xs text-muted-foreground">Splitting keeps your exact wording; AI condenses it into slide-sized lines.</p>
+                    <p className="text-xs text-muted-foreground">
+                      Splitting keeps your exact wording and is always free; AI condenses it into slide-sized lines.
+                      {billing.status ? <span className="block tabular-nums">AI: {allowanceLabel(billing.status, "carousel")}</span> : null}
+                    </p>
                   )}
                 </>
               ) : (

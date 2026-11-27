@@ -26,6 +26,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useApp, useDrafts, useSyncStatus } from "@/components/providers/app-provider";
 import { CaptureBox } from "@/components/capture/quick-capture";
 import { AccountButton, AccountProvider } from "@/components/account/account";
+import { BillingProvider, useBilling } from "@/components/billing/billing-provider";
+import { CREDIT_PACK } from "@/lib/billing/plans";
 import { Celebration } from "@/components/shared/celebration";
 import { draftStage } from "@/lib/drafts/insights";
 import { CommandMenu, Keys } from "./command-menu";
@@ -147,10 +149,34 @@ function SyncIndicator() {
   );
 }
 
+/** Free posts and carousels left, or the credit balance, with a way to buy more. */
+function CreditsLine() {
+  const { status, openPaywall } = useBilling();
+  if (!status) return <div className="h-8" aria-hidden />;
+  const free = status.freePostsLeft > 0 || status.freeCarouselsLeft > 0;
+  return (
+    <button
+      type="button"
+      onClick={() => openPaywall()}
+      className="flex h-8 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-xs text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+    >
+      <span className="truncate tabular-nums">
+        {status.credits > 0
+          ? `${status.credits} credits`
+          : free
+            ? `Free: ${status.freePostsLeft} posts · ${status.freeCarouselsLeft} carousels`
+            : "No credits left"}
+      </span>
+      <span className="shrink-0 font-medium text-foreground">{status.credits > 0 || free ? "Top up" : `Buy · ${CREDIT_PACK.price}`}</span>
+    </button>
+  );
+}
+
 function AccountFooter() {
   const { config } = useApp();
   return (
     <div className="flex flex-col gap-2">
+      <CreditsLine />
       <div className="px-2.5">
         <SyncIndicator />
       </div>
@@ -231,6 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ShellContext.Provider value={shell}>
       <AccountProvider>
+      <BillingProvider>
       <div className="flex min-h-dvh">
         <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-4 lg:flex">
           <Link href="/dashboard" className="mb-5 flex items-center gap-2 px-1.5" aria-label="Postly home">
@@ -301,6 +328,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} onCapture={openCapture} />
       <Celebration />
+      </BillingProvider>
       </AccountProvider>
     </ShellContext.Provider>
   );

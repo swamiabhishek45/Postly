@@ -33,6 +33,8 @@ import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
 import { TemplateIcon } from "@/components/templates/template-icon";
 import { useVariations } from "@/hooks/use-variations";
 import { useOAuthResult } from "@/hooks/use-oauth-result";
+import { useBilling } from "@/components/billing/billing-provider";
+import { allowanceLabel } from "@/lib/billing/plans";
 import { apiFetch, errorMessage } from "@/lib/api/client";
 import { REFINE_ACTIONS, type RefineAction } from "@/lib/ai/prompts";
 import { draftTitle } from "@/lib/data/defaults";
@@ -64,6 +66,7 @@ function firstErrorPath(errors: FieldErrors, prefix = ""): string | null {
 
 export function CreateStudio() {
   const { store, settings, settingsLoaded, config, linkedin } = useApp();
+  const billing = useBilling();
   const { user: clerkUser } = useUser();
   const router = useRouter();
   const params = useSearchParams();
@@ -294,6 +297,8 @@ export function CreateStudio() {
   };
 
   const generate = form.handleSubmit(async (values) => {
+    // Out of free posts and credits: offer credits instead of a request the server would refuse.
+    if (!billing.ensure("post")) return;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -321,8 +326,14 @@ export function CreateStudio() {
       }).catch(() => setDirty(true));
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
+      if (billing.handlePaymentError(error, "post")) {
+        if (!variations.variations.length) setView("details");
+        return;
+      }
       setGenerateError(errorMessage(error));
     } finally {
+      // The server charged (or refunded) this run; show the new balance.
+      void billing.refresh();
       if (abortRef.current === controller) {
         abortRef.current = null;
         setGenerating(false);
@@ -338,6 +349,7 @@ export function CreateStudio() {
   };
 
   const requestGenerate = () => {
+    if (!billing.ensure("post")) return;
     if (variations.variations.some((v) => v.content !== v.original)) setConfirmRegenerate(true);
     else void generate();
   };
@@ -564,22 +576,29 @@ export function CreateStudio() {
             </form>
 
             {/* After the last section (photos), where the form naturally ends. */}
-            <div className="mt-8 flex items-center justify-center gap-2">
-              {hasVariations ? (
-                <Button variant="outline" size="lg" onClick={() => setView("write")}>
-                  Back to editor
-                </Button>
+            <div className="mt-8 flex flex-col items-center gap-2.5">
+              <div className="flex items-center justify-center gap-2">
+                {hasVariations ? (
+                  <Button variant="outline" size="lg" onClick={() => setView("write")}>
+                    Back to editor
+                  </Button>
+                ) : null}
+                <ActionButton
+                  onClick={requestGenerate}
+                  busy={generating}
+                  busyLabel="Generating…"
+                  disabled={!generating && !config.ai.configured}
+                  size="lg"
+                  className="min-w-44 px-6"
+                >
+                  {hasVariations ? "Regenerate posts" : "Generate posts"}
+                </ActionButton>
+              </div>
+              {billing.status ? (
+                <button type="button" onClick={() => billing.openPaywall()} className="text-xs text-muted-foreground tabular-nums underline-offset-4 hover:text-foreground hover:underline">
+                  {allowanceLabel(billing.status, "post")}
+                </button>
               ) : null}
-              <ActionButton
-                onClick={requestGenerate}
-                busy={generating}
-                busyLabel="Generating…"
-                disabled={!generating && !config.ai.configured}
-                size="lg"
-                className="min-w-44 px-6"
-              >
-                {hasVariations ? "Regenerate posts" : "Generate posts"}
-              </ActionButton>
             </div>
           </div>
         </div>

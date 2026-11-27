@@ -3,10 +3,9 @@ import { Check, Gift, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal, RevealGroup } from "@/components/marketing/motion";
 import { IconTile, StackedTitle } from "@/components/marketing/stacked-title";
+import { CREDIT_COST, CREDIT_PACK, FREE_CAROUSELS, FREE_POSTS } from "@/lib/billing/plans";
 
-// TODO: confirm prices, credit amounts and costs before launch. Everything shown on the page comes from here.
-const FREE_POSTS = 3;
-const FREE_CAROUSELS = 2;
+// Prices, credits and costs come from the billing plan, so the page always matches what's charged.
 
 const PLANS = [
   {
@@ -26,11 +25,16 @@ const PLANS = [
   {
     name: "Credits",
     tagline: "Pay only for what you post.",
-    price: "₹69",
-    unit: "for 50 credits",
+    price: CREDIT_PACK.price,
+    unit: `for ${CREDIT_PACK.credits} credits`,
     note: "No subscription. Top up when you run low.",
     cta: "Get started",
-    features: ["Everything in Free", "1 credit per post (three drafts)", "2 credits per carousel", "Schedule as many as you like"],
+    features: [
+      "Everything in Free",
+      `${CREDIT_COST.post} credit per post (three drafts)`,
+      `${CREDIT_COST.carousel} credits per carousel`,
+      "Schedule as many as you like",
+    ],
   },
 ];
 
