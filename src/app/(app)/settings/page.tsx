@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { SettingsView } from "@/components/settings/settings-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Settings" };
-
+/** Settings moved into the account window (avatar → Manage account → Preferences). Old links land on Home. */
 export default function SettingsPage() {
-  return (
-    <Suspense>
-      <SettingsView />
-    </Suspense>
-  );
+  redirect("/dashboard");
 }

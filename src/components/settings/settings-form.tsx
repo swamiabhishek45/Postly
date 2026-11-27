@@ -39,14 +39,6 @@ const AI_TELLS = ["delighted", "game-changer", "synergy", "leverage", "unlock", 
 const PREVIEW_POST =
   "Spent Saturday at a community meetup and came away with one idea I keep coming back to: ship the boring version first.\n\nThis is how your name and headline will look on every preview.";
 
-export const SETTINGS_SECTIONS = [
-  { id: "profile", label: "Profile" },
-  { id: "voice", label: "Your voice" },
-  { id: "goal", label: "Weekly goal" },
-  { id: "defaults", label: "Writing defaults" },
-  { id: "linkedin", label: "LinkedIn" },
-] as const;
-
 function SettingsCard({
   id,
   title,
@@ -64,13 +56,14 @@ function SettingsCard({
         <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
       </header>
-      <div className="grid grid-cols-1 gap-5 rounded-[18px] bg-card px-4 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-black/5 sm:px-5 dark:ring-white/5">
+      <div className="grid grid-cols-1 gap-5 rounded-[18px] bg-card px-4 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-black/5 @md:px-5 dark:ring-white/5">
         {children}
       </div>
     </section>
   );
 }
 
+/** Writing preferences. Shown as the "Preferences" page of the account window, so it sizes to its container. */
 export function SettingsForm() {
   const { store, settings, settingsLoaded, linkedin } = useApp();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -101,7 +94,7 @@ export function SettingsForm() {
     try {
       const saved = await store.saveSettings(values);
       reset(saved);
-      toast.success("Settings saved");
+      toast.success("Preferences saved");
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -110,9 +103,9 @@ export function SettingsForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
+    <form onSubmit={onSubmit} className="@container flex flex-col gap-6" noValidate>
       <SettingsCard id="profile" title="Profile" description="How you appear on every preview. Falls back to your connected LinkedIn profile.">
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
         <div className="flex items-center gap-4">
           {avatarUrl ? (
@@ -150,7 +143,7 @@ export function SettingsForm() {
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 @md:grid-cols-2">
           <Field label="Display name" htmlFor="displayName" error={errors.displayName?.message}>
             <Input id="displayName" placeholder="Your name" {...register("displayName")} />
           </Field>
@@ -274,7 +267,7 @@ export function SettingsForm() {
             )}
           />
         </Field>
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 @lg:grid-cols-2">
           <Field label="Default post length">
             <Controller
               control={control}
@@ -314,7 +307,7 @@ export function SettingsForm() {
             )}
           />
         </Field>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
           {(
             [
               ["defaults.hashtags", "Hashtags", "Suggest hashtags by default"],
@@ -369,13 +362,13 @@ export function SettingsForm() {
         </p>
       </SettingsCard>
 
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-1 lg:bottom-0 flex items-center justify-end gap-3 bg-background/90 px-1 py-3 backdrop-blur">
+      <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 bg-card/90 px-1 py-3 backdrop-blur">
         {isDirty ? <span className="text-xs text-muted-foreground">Unsaved changes</span> : null}
         <Button type="button" variant="ghost" onClick={() => reset(settings)} disabled={!isDirty || saving}>
           Discard
         </Button>
         <ActionButton type="submit" busy={saving} busyLabel="Saving…" disabled={!isDirty && !saving}>
-          Save settings
+          Save preferences
         </ActionButton>
       </div>
     </form>

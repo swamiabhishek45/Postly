@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { CheckCircle2, Circle } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
+import { useOpenAccount } from "@/components/account/account";
 
 /** Shows which integrations still need configuration. Hidden once everything is set up. */
 export function SetupChecklist() {
   const { config, linkedin } = useApp();
+  const openAccount = useOpenAccount();
 
   const items = [
     {
@@ -26,7 +27,7 @@ export function SetupChecklist() {
         ? "Not configured: publishing runs as a labelled simulation"
         : linkedin?.connected
           ? `Connected as ${linkedin.profile?.name}`
-          : linkedin?.needsReconnect ? "Reconnect LinkedIn in Settings to allow posting." : "Connect your LinkedIn account in Settings.",
+          : linkedin?.needsReconnect ? "Reconnect LinkedIn under Manage account to allow posting." : "Connect LinkedIn under Manage account.",
     },
   ];
 
@@ -38,9 +39,9 @@ export function SetupChecklist() {
         <h2 id="setup-title" className="text-sm font-medium">
           Finish setting up
         </h2>
-        <Link href="/settings#integrations" className="text-xs text-muted-foreground hover:text-foreground">
-          View setup
-        </Link>
+        <button type="button" onClick={() => openAccount()} className="text-xs text-muted-foreground hover:text-foreground">
+          Manage account
+        </button>
       </div>
       <ul className="divide-y">
         {items.map((item) => (

@@ -13,12 +13,13 @@ import {
   PenLine,
   Search,
   Send,
-  Settings,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useApp, useDrafts } from "@/components/providers/app-provider";
+import { useOpenAccount } from "@/components/account/account";
 import { draftStage, STAGE_META } from "@/lib/drafts/insights";
 import { TEMPLATES } from "@/lib/templates";
 
@@ -28,7 +29,6 @@ export const NAV_SHORTCUTS = [
   { keys: "g c", href: "/calendar", label: "Calendar", icon: CalendarDays },
   { keys: "g p", href: "/published", label: "Published", icon: Send },
   { keys: "g t", href: "/templates", label: "Templates", icon: LayoutTemplate },
-  { keys: "g s", href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 interface Command {
@@ -65,6 +65,7 @@ export function CommandMenu({
   const router = useRouter();
   const { sync } = useApp();
   const { drafts } = useDrafts();
+  const openAccount = useOpenAccount();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [help, setHelp] = useState(false);
@@ -116,6 +117,7 @@ export function CommandMenu({
       { id: "moment", group: "Create", label: "Capture a moment", hint: "Save it now, write it later", icon: Lightbulb, keys: "m", run: onCapture },
       { id: "carousel", group: "Create", label: "New carousel", icon: GalleryHorizontalEnd, run: go("/carousel") },
       ...NAV_SHORTCUTS.map((s) => ({ id: s.href, group: "Go to", label: s.label, icon: s.icon, keys: s.keys, run: go(s.href) })),
+      { id: "preferences", group: "Go to", label: "Preferences", hint: "In your account", icon: SlidersHorizontal, run: () => openAccount("preferences") },
       ...TEMPLATES.map((t) => ({
         id: `template:${t.slug}`,
         group: "Start from a template",
@@ -141,7 +143,7 @@ export function CommandMenu({
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", icon: Keyboard, keys: "?", run: () => setHelp(true) },
     ];
     return list;
-  }, [drafts, onCapture, router]);
+  }, [drafts, onCapture, router, openAccount]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();

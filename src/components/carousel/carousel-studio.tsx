@@ -762,7 +762,7 @@ function DesignPanel({
               placeholder="e.g. Backend engineer · Pune"
             />
           </div>
-          <p className="text-xs text-muted-foreground">The photo comes from Settings or your LinkedIn profile.</p>
+          <p className="text-xs text-muted-foreground">The photo comes from Preferences or your LinkedIn profile.</p>
         </div>
       ) : null}
 

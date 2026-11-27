@@ -14,6 +14,7 @@ import { TemplateIcon } from "@/components/templates/template-icon";
 import { draftStage, goingCold, weekStrip } from "@/lib/drafts/insights";
 import { snippet } from "@/lib/format";
 import { TEMPLATES } from "@/lib/templates";
+import { useOpenAccount } from "@/components/account/account";
 import { SetupChecklist } from "./setup-checklist";
 
 const QUICK_START = ["event-recap", "hackathon-experience", "community-meetup", "technical-learning"];
@@ -186,6 +187,7 @@ function WeekPanel({ now }: { now: Date }) {
   const { settings } = useApp();
   const { drafts } = useDrafts();
   const { published } = usePublished();
+  const openAccount = useOpenAccount();
   const days = useMemo(() => weekStrip(drafts, published, now), [drafts, published, now]);
   const goal = settings.defaults.weeklyGoal || 2;
   const posted = days.reduce((n, d) => n + d.published, 0);
@@ -193,7 +195,7 @@ function WeekPanel({ now }: { now: Date }) {
   const met = posted >= goal;
 
   return (
-    <Panel title="This week" action={{ href: "/settings#goal", label: `Goal: ${goal}` }} className="app-enter">
+    <Panel title="This week" action={{ onClick: () => openAccount("preferences"), label: `Goal: ${goal}` }} className="app-enter">
       <div className="p-4">
         <p className="text-[15px] font-semibold tracking-[-0.01em]">
           {met ? (

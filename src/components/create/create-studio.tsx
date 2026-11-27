@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApp } from "@/components/providers/app-provider";
-import { FORM_SECTIONS, PostForm } from "@/components/forms/post-form";
+import { PostForm } from "@/components/forms/post-form";
 import { VariationTabs } from "@/components/editor/variation-tabs";
 import { PostEditor } from "@/components/editor/post-editor";
 import { PostPreview } from "@/components/preview/post-preview";
@@ -507,100 +507,79 @@ export function CreateStudio() {
       </div>
 
       {view === "details" ? (
-        <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-32 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-1 gap-8 xl:grid-cols-[160px_minmax(0,1fr)]">
-            <nav aria-label="Form sections" className="hidden xl:block">
-              <ol className="sticky top-24 space-y-0.5 text-[13px]">
-                {FORM_SECTIONS.map((section, index) => (
-                  <li key={section.id}>
-                    <a
-                      href={`#${section.id}`}
-                      className="flex h-7 items-center gap-2 rounded-md px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6 lg:px-10">
+          <div className="mx-auto w-full max-w-3xl">
+            <h1 className="sr-only">New post</h1>
+            {!draftId ? (
+              <div className="mb-5">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Start from a template</p>
+                <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+                  {TEMPLATES.map((t) => (
+                    <button
+                      key={t.slug}
+                      type="button"
+                      onClick={() => applyTemplate(t)}
+                      aria-pressed={template?.slug === t.slug}
+                      className={cn(
+                        "flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors",
+                        template?.slug === t.slug
+                          ? "border-brand/40 bg-brand-soft text-foreground"
+                          : "bg-background text-foreground/75 hover:border-foreground/25 hover:text-foreground",
+                      )}
                     >
-                      <span className="text-[11px] font-medium tabular-nums">{String.fromCharCode(65 + index)}</span>
-                      {section.label}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-
-            <div className="mx-auto w-full max-w-3xl">
-              <h1 className="sr-only">New post</h1>
-              {!draftId ? (
-                <div className="mb-5">
-                  <p className="mb-2 text-xs font-medium text-muted-foreground">Start from a template</p>
-                  <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-                    {TEMPLATES.map((t) => (
-                      <button
-                        key={t.slug}
-                        type="button"
-                        onClick={() => applyTemplate(t)}
-                        aria-pressed={template?.slug === t.slug}
-                        className={cn(
-                          "flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors",
-                          template?.slug === t.slug
-                            ? "border-brand/40 bg-brand-soft text-foreground"
-                            : "bg-background text-foreground/75 hover:border-foreground/25 hover:text-foreground",
-                        )}
-                      >
-                        <TemplateIcon icon={t.icon} className="size-3.5" />
-                        {t.name}
-                      </button>
-                    ))}
-                  </div>
+                      <TemplateIcon icon={t.icon} className="size-3.5" />
+                      {t.name}
+                    </button>
+                  ))}
                 </div>
-              ) : null}
-
-              {!config.ai.configured ? (
-                <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm">
-                  <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
-                  <p>
-                    AI generation isn&apos;t configured. Add <code className="font-mono text-xs">OPENAI_API_KEY</code> to{" "}
-                    <code className="font-mono text-xs">.env.local</code> and restart the server. You can still fill in and save drafts.
-                  </p>
-                </div>
-              ) : null}
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  requestGenerate();
-                }}
-                noValidate
-              >
-                <PostForm
-                  form={form}
-                  images={images}
-                  onImagesChange={(next) => {
-                    setImages(next);
-                    markDirty();
-                  }}
-                  template={template}
-                />
-              </form>
-            </div>
-          </div>
-
-          <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/90 backdrop-blur lg:left-60">
-            <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-              <div className="flex items-center justify-center gap-2">
-                {hasVariations ? (
-                  <Button variant="outline" size="lg" onClick={() => setView("write")}>
-                    Back to editor
-                  </Button>
-                ) : null}
-                <ActionButton
-                  onClick={requestGenerate}
-                  busy={generating}
-                  busyLabel="Generating…"
-                  disabled={!generating && !config.ai.configured}
-                  size="lg"
-                  className="min-w-44 px-6"
-                >
-                  {hasVariations ? "Regenerate posts" : "Generate posts"}
-                </ActionButton>
               </div>
+            ) : null}
+
+            {!config.ai.configured ? (
+              <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm">
+                <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+                <p>
+                  AI generation isn&apos;t configured. Add <code className="font-mono text-xs">OPENAI_API_KEY</code> to{" "}
+                  <code className="font-mono text-xs">.env.local</code> and restart the server. You can still fill in and save drafts.
+                </p>
+              </div>
+            ) : null}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                requestGenerate();
+              }}
+              noValidate
+            >
+              <PostForm
+                form={form}
+                images={images}
+                onImagesChange={(next) => {
+                  setImages(next);
+                  markDirty();
+                }}
+                template={template}
+              />
+            </form>
+
+            {/* After the last section (photos), where the form naturally ends. */}
+            <div className="mt-8 flex items-center justify-center gap-2">
+              {hasVariations ? (
+                <Button variant="outline" size="lg" onClick={() => setView("write")}>
+                  Back to editor
+                </Button>
+              ) : null}
+              <ActionButton
+                onClick={requestGenerate}
+                busy={generating}
+                busyLabel="Generating…"
+                disabled={!generating && !config.ai.configured}
+                size="lg"
+                className="min-w-44 px-6"
+              >
+                {hasVariations ? "Regenerate posts" : "Generate posts"}
+              </ActionButton>
             </div>
           </div>
         </div>

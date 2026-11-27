@@ -26,7 +26,7 @@ import { toggleLinePrefix, toggleTextStyle, type LinePrefix } from "@/lib/conten
 import type { RefineAction } from "@/lib/ai/prompts";
 import { useClipboard } from "@/hooks/use-clipboard";
 import { checkPostQuality, findTells, type TellRange } from "@/lib/content/quality";
-import { countCharacters, countWords, foldIndex, LINKEDIN_POST_LIMIT } from "@/lib/content/text";
+import { countCharacters, countWords, LINKEDIN_POST_LIMIT } from "@/lib/content/text";
 import type { PostVariation } from "@/types";
 
 function IconButton({
@@ -93,8 +93,6 @@ export function PostEditor({
   const edited = content !== variation.original;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingSelection = useRef<[number, number] | null>(null);
-  const fold = useFoldPoint(textareaRef, content);
-  const foldRef = useRef<HTMLDivElement>(null);
 
   // After a formatting change lands, put the selection back around the changed text.
   useLayoutEffect(() => {
@@ -219,7 +217,6 @@ export function PostEditor({
         <label htmlFor="post-content" className="sr-only">
           Post text
         </label>
-        {fold ? <FoldShade ref={foldRef} content={content} cut={fold.cut} /> : null}
         {tells.length ? <TellHighlights ref={highlightRef} content={content} tells={tells} /> : null}
         <textarea
           ref={textareaRef}
@@ -228,7 +225,6 @@ export function PostEditor({
           onKeyDown={onKeyDown}
           onScroll={(e) => {
             if (highlightRef.current) highlightRef.current.scrollTop = e.currentTarget.scrollTop;
-            if (foldRef.current) foldRef.current.scrollTop = e.currentTarget.scrollTop;
           }}
           onChange={(e) => onType(e.target.value)}
           readOnly={busy}
@@ -240,14 +236,6 @@ export function PostEditor({
           )}
           placeholder="Write your post…"
         />
-        {fold ? (
-          <div aria-hidden className="pointer-events-none absolute" style={{ left: fold.x, top: fold.y, height: fold.height }}>
-            <span className="absolute inset-y-0 left-0 w-0.5 -translate-x-1/2 rounded-full bg-brand" />
-            <span className="absolute bottom-full left-0 -translate-x-1/2 rounded-md bg-brand px-1.5 py-px text-[10px] leading-4 font-medium whitespace-nowrap text-white shadow-sm">
-              …more
-            </span>
-          </div>
-        ) : null}
         {busy ? (
           <div className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-b from-transparent via-brand-soft/30 to-transparent" aria-hidden />
         ) : null}
@@ -315,66 +303,8 @@ function TellHighlights({ ref, content, tells }: { ref: React.Ref<HTMLDivElement
   );
 }
 
-/** Behind the textarea: shades the text LinkedIn hides behind "…more", so the cut is visible while writing. */
-function FoldShade({ ref, content, cut }: { ref: React.Ref<HTMLDivElement>; content: string; cut: number }) {
-  return (
-    <div
-      ref={ref}
-      aria-hidden
-      className={cn("pointer-events-none absolute inset-0 overflow-hidden break-words whitespace-pre-wrap text-transparent select-none", TEXT_BOX)}
-    >
-      {content.slice(0, cut)}
-      <span className="rounded-[3px] bg-muted-foreground/10 box-decoration-clone">{content.slice(cut)}</span>
-      {"\u200b"}
-    </div>
-  );
-}
-
 /** Shared by the textarea and its hidden copy, so both wrap lines identically. */
 const TEXT_BOX = "px-3.5 py-3.5 text-base sm:px-4 sm:py-4 sm:text-[15px] leading-relaxed";
-
-/**
- * Where LinkedIn's "…more" cut falls: the character index foldIndex() returns, and where that
- * character sits inside the textarea's box; null when the post is short enough to show in full.
- * Measured with an off-screen copy of the textarea, since a textarea can't report where a character sits.
- */
-function useFoldPoint(ref: React.RefObject<HTMLTextAreaElement | null>, content: string) {
-  const [point, setPoint] = useState<{ cut: number; x: number; y: number; height: number } | null>(null);
-  const [width, setWidth] = useState(0);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ref]);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const cut = foldIndex(content);
-    if (!el || cut === null || !width) {
-      setPoint(null);
-      return;
-    }
-    const mirror = document.createElement("div");
-    const cs = getComputedStyle(el);
-    for (const prop of ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "paddingTop", "paddingLeft", "paddingRight", "boxSizing"] as const) {
-      mirror.style[prop] = cs[prop];
-    }
-    Object.assign(mirror.style, { position: "absolute", visibility: "hidden", top: "0", left: "-9999px", width: `${el.clientWidth}px`, whiteSpace: "pre-wrap", overflowWrap: "break-word" });
-    mirror.textContent = content.slice(0, cut);
-    const marker = document.createElement("span");
-    marker.textContent = "\u200b";
-    mirror.appendChild(marker);
-    document.body.appendChild(mirror);
-    const next = { cut, x: marker.offsetLeft, y: marker.offsetTop - el.scrollTop, height: marker.offsetHeight };
-    document.body.removeChild(mirror);
-    setPoint(next);
-  }, [ref, content, width]);
-
-  return point;
-}
 
 const EMOJIS = ["🚀", "🎉", "🙌", "👏", "💡", "🔥", "✅", "📌", "👉", "🤝", "🙏", "💪", "📈", "🎯", "✨", "🧠", "💬", "📣", "🏆", "❤️", "😊", "😅", "🤔", "👀"];
 

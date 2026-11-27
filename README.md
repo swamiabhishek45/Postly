@@ -23,7 +23,7 @@ Clerk handles sign-in and is required. The other integrations are optional in de
 | Supabase keys           | Drafts synced to Postgres, history and settings per user.                                                             |
 | Your LinkedIn app in Clerk | Real publishing with the LinkedIn account you sign in with. Without `CLERK_SECRET_KEY`, publishing is a **clearly labelled simulation** that posts nothing and is recorded as "Simulated" in history. |
 
-The dashboard's **Finish setting up** card and **Settings → Integrations** show the current state. They report only which variable names are missing, never their values.
+The dashboard's **Finish setting up** card shows the current state. It reports only which variable names are missing, never their values.
 
 ## Scripts
 
@@ -149,7 +149,7 @@ Names are written as plain text. Clickable LinkedIn mentions need member URNs an
 ```
 src/
   app/
-    (app)/            dashboard, create, drafts, published, templates, settings
+    (app)/            dashboard, create, drafts, published, templates (settings now live in the account window)
     api/              generate, refine, drafts, published, settings, publish,
                       linkedin/status
     sign-in/ sign-up/ Clerk sign-in and sign-up pages

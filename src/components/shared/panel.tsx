@@ -3,6 +3,8 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STAGE_META, type DraftStage } from "@/lib/drafts/insights";
 
+const ACTION = "flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground";
+
 /**
  * The landing page's framed card: a soft tinted frame around a white sheet.
  * `title` and `action` render a small header inside the frame, above the sheet.
@@ -17,7 +19,8 @@ export function Panel({
   ...rest
 }: {
   title?: React.ReactNode;
-  action?: { href: string; label: string };
+  /** A link, or a button when it opens something in place (like the account window). */
+  action?: { label: string } & ({ href: string } | { onClick: () => void });
   className?: string;
   bodyClassName?: string;
   children: React.ReactNode;
@@ -28,10 +31,14 @@ export function Panel({
       {title || action ? (
         <div className="flex items-center justify-between gap-3 px-3 pt-1.5 pb-2.5">
           <h2 className="text-sm font-medium">{title}</h2>
-          {action ? (
-            <Link href={action.href} className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+          {action && "href" in action ? (
+            <Link href={action.href} className={ACTION}>
               {action.label} <ArrowRight className="size-3" />
             </Link>
+          ) : action ? (
+            <button type="button" onClick={action.onClick} className={ACTION}>
+              {action.label} <ArrowRight className="size-3" />
+            </button>
           ) : null}
         </div>
       ) : null}

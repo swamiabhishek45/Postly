@@ -30,13 +30,6 @@ import { ImageUploader } from "./image-uploader";
 import { ListInput } from "./list-input";
 import { TagInput } from "./tag-input";
 
-export const FORM_SECTIONS = [
-  { id: "event", label: "Event" },
-  { id: "people", label: "People" },
-  { id: "preferences", label: "Preferences" },
-  { id: "photos", label: "Photos" },
-] as const;
-
 function CharHint({ value, max, children }: { value: string; max: number; children?: React.ReactNode }) {
   const length = value?.length ?? 0;
   return (

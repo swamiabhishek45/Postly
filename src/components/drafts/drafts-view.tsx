@@ -110,10 +110,8 @@ export function DraftsView() {
   );
 
   const schedule = useCallback((draft: DraftSummary) => {
-    if (draftStage(draft) === "idea") {
-      toast("Write it first", { description: "An idea needs post text before it can be scheduled." });
-      return;
-    }
+    // Ideas have no post text yet; their cards don't offer scheduling either.
+    if (draftStage(draft) === "idea") return;
     setScheduling(draft);
   }, []);
 
@@ -278,6 +276,8 @@ function DraftRow({
   const dragged = useRef(false);
   const text = draft.finalContent || draft.formData.experience.whatHappened;
   const stage = draftStage(draft);
+  // An idea has no post text yet, so there is nothing to schedule.
+  const canSchedule = stage !== "idea";
   const href = `/create?draft=${draft.id}`;
 
   const body = (
@@ -317,7 +317,7 @@ function DraftRow({
         <span className={cn("tabular-nums transition-opacity", !swipe && "group-hover:opacity-0")}>{rowMeta(draft)}</span>
         {!swipe ? (
           <div className="absolute right-0 flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-            <RowAction label="Schedule" keys="s" onClick={onSchedule} icon={CalendarClock} />
+            {canSchedule ? <RowAction label="Schedule" keys="s" onClick={onSchedule} icon={CalendarClock} /> : null}
             <RowAction label="Duplicate" keys="d" onClick={onDuplicate} icon={Copy} />
             <RowAction label="Delete" keys="⌫" onClick={onDelete} icon={Trash2} destructive />
           </div>
@@ -328,15 +328,15 @@ function DraftRow({
 
   if (!swipe) return <li id={`draft-row-${draft.id}`}>{body}</li>;
 
-  // Phones: swipe right to schedule, left to delete.
+  // Phones: swipe right to schedule (once there's text), left to delete.
   return (
     <li id={`draft-row-${draft.id}`} className="relative overflow-hidden">
       <div
         className="absolute inset-0 flex items-center justify-between px-5 text-sm font-medium text-white"
-        style={{ background: dx >= 0 ? "#378fe9" : "#df704d" }}
+        style={{ background: dx < 0 ? "#df704d" : canSchedule ? "#378fe9" : "transparent" }}
         aria-hidden
       >
-        <span className={cn("flex items-center gap-1.5 transition-opacity", dx > 24 ? "opacity-100" : "opacity-0")}>
+        <span className={cn("flex items-center gap-1.5 transition-opacity", canSchedule && dx > 24 ? "opacity-100" : "opacity-0")}>
           <CalendarClock className="size-4" /> Schedule
         </span>
         <span className={cn("flex items-center gap-1.5 transition-opacity", dx < -24 ? "opacity-100" : "opacity-0")}>
@@ -361,7 +361,7 @@ function DraftRow({
         onDragEnd={(_, info) => {
           setTimeout(() => (dragged.current = false), 60);
           setDx(0);
-          if (info.offset.x > 90) onSchedule();
+          if (info.offset.x > 90 && canSchedule) onSchedule();
           else if (info.offset.x < -90) onDelete();
         }}
         className="relative touch-pan-y"

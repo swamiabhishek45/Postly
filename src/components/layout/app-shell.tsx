@@ -18,15 +18,14 @@ import {
   Plus,
   Search,
   Send,
-  Settings,
 } from "lucide-react";
-import { UserButton } from "@clerk/nextjs";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useApp, useDrafts, useSyncStatus } from "@/components/providers/app-provider";
 import { CaptureBox } from "@/components/capture/quick-capture";
+import { AccountButton, AccountProvider } from "@/components/account/account";
 import { Celebration } from "@/components/shared/celebration";
 import { draftStage } from "@/lib/drafts/insights";
 import { CommandMenu, Keys } from "./command-menu";
@@ -41,7 +40,6 @@ const NAV = [
   { href: "/carousel", label: "Carousels", icon: GalleryHorizontalEnd },
   { href: "/published", label: "Published", icon: Send, keys: "g p" },
   { href: "/templates", label: "Templates", icon: LayoutTemplate, keys: "g t" },
-  { href: "/settings", label: "Settings", icon: Settings, keys: "g s" },
 ] as const;
 
 /** Editor pages have their own bottom action bar, so the phone tab bar steps aside there. */
@@ -130,7 +128,7 @@ function SyncIndicator() {
           </span>
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-60">
-          Supabase isn&apos;t configured, so drafts and settings are stored in this browser only. See Settings for setup.
+          Supabase isn&apos;t configured, so drafts and settings are stored in this browser only. See the README for setup.
         </TooltipContent>
       </Tooltip>
     );
@@ -157,7 +155,7 @@ function AccountFooter() {
         <SyncIndicator />
       </div>
       <div className="flex items-center gap-2 rounded-md px-2.5 py-1.5">
-        <UserButton />
+        <AccountButton />
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{config.user?.name || config.user?.email}</span>
         <ThemeToggle />
       </div>
@@ -165,8 +163,8 @@ function AccountFooter() {
   );
 }
 
-/** Phone navigation: four destinations and a big + in the middle for capturing a moment. */
-function TabBar({ onCapture, onMore }: { onCapture: () => void; onMore: () => void }) {
+/** Phone navigation: four destinations and a big + in the middle for capturing a moment. The rest live in the header menu. */
+function TabBar({ onCapture }: { onCapture: () => void }) {
   const pathname = usePathname();
   const counts = useNavCounts();
   const tabs = [
@@ -174,6 +172,7 @@ function TabBar({ onCapture, onMore }: { onCapture: () => void; onMore: () => vo
     { href: "/drafts", label: "Drafts", icon: FileText },
     null,
     { href: "/calendar", label: "Calendar", icon: CalendarDays },
+    { href: "/carousel", label: "Carousels", icon: GalleryHorizontalEnd },
   ] as const;
   return (
     <nav
@@ -213,10 +212,6 @@ function TabBar({ onCapture, onMore }: { onCapture: () => void; onMore: () => vo
             </Link>
           ),
         )}
-        <button type="button" onClick={onMore} className="flex flex-col items-center gap-0.5 py-1 text-[11px] text-muted-foreground">
-          <Menu className="size-5" aria-hidden />
-          More
-        </button>
       </div>
     </nav>
   );
@@ -235,6 +230,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <ShellContext.Provider value={shell}>
+      <AccountProvider>
       <div className="flex min-h-dvh">
         <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-4 lg:flex">
           <Link href="/dashboard" className="mb-5 flex items-center gap-2 px-1.5" aria-label="Postly home">
@@ -264,22 +260,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Button variant="ghost" size="icon" aria-label="Search" onClick={openCommand}>
                 <Search />
               </Button>
-              {focusRoute ? (
-                <Button variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setMenuOpen(true)}>
-                  <Menu />
-                </Button>
-              ) : null}
-              <UserButton />
+              <AccountButton />
+              <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+                <Menu />
+              </Button>
             </div>
           </header>
           <main className={cn("flex-1", !focusRoute && "pb-24 lg:pb-0")}>{children}</main>
         </div>
       </div>
 
-      {!focusRoute ? <TabBar onCapture={openCapture} onMore={() => setMenuOpen(true)} /> : null}
+      {!focusRoute ? <TabBar onCapture={openCapture} /> : null}
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-72 bg-sidebar p-3">
+        <SheetContent side="right" className="w-72 bg-sidebar p-3">
           <SheetHeader className="px-1.5 pb-4">
             <SheetTitle asChild>
               <div>
@@ -307,6 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} onCapture={openCapture} />
       <Celebration />
+      </AccountProvider>
     </ShellContext.Provider>
   );
 }
