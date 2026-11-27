@@ -128,7 +128,7 @@ export const TEMPLATES: PostTemplate[] = [
     description: "Introduce something you built: the problem, the solution and what's next.",
     icon: "rocket",
     eventType: "other",
-    preferences: { style: "friendly", tone: "technical", length: "medium", cta: "" },
+    preferences: { style: "friendly", tone: "technical", length: "medium", direction: "" },
     instructions: "Structure: the problem, what I built, how it works, and what's next. Mention the CTA if provided.",
     hints: {
       eventName: "e.g. Launch of Snippetly v1",

@@ -335,8 +335,20 @@ export function PostForm({
             )}
           />
         </div>
-        <Field label="Call to action" htmlFor="pref-cta" error={errors.preferences?.cta?.message} hint="How you'd like the post to end, if at all.">
-          <Input id="pref-cta" placeholder="e.g. Join us at the next meetup on 12 December" {...register("preferences.cta")} />
+        <Field
+          label="How should it be written?"
+          htmlFor="pref-direction"
+          error={errors.preferences?.direction?.message}
+          hint="The points to make, in what order, and how to end. Optional: leave it empty and the AI decides."
+        >
+          <Textarea
+            id="pref-direction"
+            rows={4}
+            maxLength={600}
+            className="min-h-24 resize-y"
+            placeholder={"e.g. Open with the bug we almost missed.\nThen 3 short points on what I learned.\nEnd by inviting people to the next meetup on 12 December."}
+            {...register("preferences.direction")}
+          />
         </Field>
       </FormSection>
 

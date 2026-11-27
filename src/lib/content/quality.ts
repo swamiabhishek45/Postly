@@ -1,4 +1,4 @@
-import { countCharacters, countEmojis, escapeRegExp, LINKEDIN_POST_LIMIT } from "./text";
+import { countCharacters, countEmojis, escapeRegExp, LINKEDIN_FOLD_CHARS, LINKEDIN_POST_LIMIT } from "./text";
 
 export interface QualityIssue {
   id: string;
@@ -21,7 +21,7 @@ export const CLICHE_OPENERS = [
   "let that sink in",
 ];
 
-export const HOOK_FOLD_CHARS = 140;
+export const HOOK_FOLD_CHARS = LINKEDIN_FOLD_CHARS;
 
 export function checkPostQuality(text: string, avoidPhrases: string[] = []): QualityIssue[] {
   const issues: QualityIssue[] = [];
@@ -64,13 +64,13 @@ export function checkPostQuality(text: string, avoidPhrases: string[] = []): Qua
     }
   }
 
-  // LinkedIn shows roughly the first 140 characters (about 2 lines on a phone) before "…more".
+  // Only the first 210 characters show before "…more".
   const hook = text.trimStart().split("\n")[0] ?? "";
   if (countCharacters(hook) > HOOK_FOLD_CHARS) {
     issues.push({
       id: "long-hook",
       severity: "warning",
-      message: `The opening line is ${countCharacters(hook)} characters; phones cut off around ${HOOK_FOLD_CHARS}. Put the hook in a short first line.`,
+      message: `The opening line is ${countCharacters(hook)} characters; only ${HOOK_FOLD_CHARS} show before "…more". Put the hook in a short first line.`,
     });
   }
 

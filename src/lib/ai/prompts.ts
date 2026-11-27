@@ -206,8 +206,8 @@ function preferenceBlock(form: PostFormValues): string {
     p.hashtags
       ? "Hashtags: suggest 3 to 5 specific, relevant hashtags per variation in the hashtags field (no '#' symbol, CamelCase for multi-word tags). Do not put hashtags inside the post body."
       : "Hashtags: disabled. Return an empty hashtags array and use no hashtags anywhere.",
-    p.cta.trim()
-      ? `Call to action: end with this call to action, worded naturally in the post's voice: "${p.cta.trim()}"`
+    p.direction.trim()
+      ? `How the user wants it written (follow this for structure, order, points and ending; it never adds facts beyond the fact sheet): """${p.direction.trim()}"""`
       : "Call to action: none requested. Do not add one.",
   ].join("\n");
 }

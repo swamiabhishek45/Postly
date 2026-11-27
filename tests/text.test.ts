@@ -119,3 +119,23 @@ describe("findTells", () => {
     expect(findTells("We unlocked the leverage-free plan", [])).toHaveLength(1); // "leverage" yes, "unlocked" no
   });
 });
+
+describe("foldIndex", () => {
+  it("cuts by characters only (210), not by line count", async () => {
+    const { foldIndex } = await import("@/lib/content/text");
+    expect(foldIndex("one\ntwo\nthree\nfour\nfive")).toBeNull();
+    const long = `${"word ".repeat(50)}end`;
+    const cut = foldIndex(long)!;
+    expect(cut).toBeLessThanOrEqual(210);
+    expect(cut).toBeGreaterThan(200);
+  });
+});
+
+describe("hydratePostForm", () => {
+  it("turns an old call to action into the writing direction", async () => {
+    const { hydratePostForm } = await import("@/lib/validations/post-form");
+    const form = hydratePostForm({ preferences: { cta: "Join us next month" } });
+    expect(form.preferences.direction).toBe("End with: Join us next month");
+    expect("cta" in form.preferences).toBe(false);
+  });
+});

@@ -6,10 +6,8 @@
 import { graphemeIndex } from "@/lib/content/format";
 
 export const LINKEDIN_POST_LIMIT = 3000;
-/** LinkedIn collapses posts after roughly this many characters with "…see more". */
+/** Posts collapse after this many characters with "…more", in the editor and the preview alike. */
 export const LINKEDIN_FOLD_CHARS = 210;
-/** …or after this many lines, whichever comes first. */
-export const LINKEDIN_FOLD_LINES = 3;
 
 /**
  * Where "…more" cuts the post: a string index, or null when the whole post shows.
@@ -22,12 +20,6 @@ export function foldIndex(text: string): number | null {
     const space = text.slice(0, cut).search(/[ \t]\S*$/);
     if (space > text.lastIndexOf("\n", cut - 1)) cut = space;
   }
-  let lineEnd = -1;
-  for (let i = 0; i < LINKEDIN_FOLD_LINES; i++) {
-    lineEnd = text.indexOf("\n", lineEnd + 1);
-    if (lineEnd === -1) break;
-  }
-  if (lineEnd !== -1) cut = cut === null ? lineEnd : Math.min(cut, lineEnd);
   // Only whitespace after the cut: nothing is hidden.
   if (cut === null || !text.slice(cut).trim()) return null;
   return cut;

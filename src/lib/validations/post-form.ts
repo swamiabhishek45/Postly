@@ -147,7 +147,8 @@ export const preferencesSchema = z.object({
   emojis: z.boolean(),
   language: z.enum(LANGUAGES),
   format: z.enum(POST_FORMATS),
-  cta: shortText(200),
+  /** How the user wants the post written: order, points, emphasis, ending. Shapes the post, never adds facts. */
+  direction: shortText(600),
 });
 
 export const postFormSchema = z.object({
@@ -170,7 +171,7 @@ export const DEFAULT_PREFERENCES: PostPreferences = {
   emojis: false,
   language: "en",
   format: "auto",
-  cta: "",
+  direction: "",
 };
 
 export function emptyPostForm(preferences: Partial<PostPreferences> = {}): PostFormValues {
@@ -210,6 +211,14 @@ function hydrateProfileUrls(people: Record<string, unknown> | undefined): string
   return [];
 }
 
+/** Older drafts stored a "call to action"; it becomes the ending in the writing direction. */
+function hydratePreferences(base: PostPreferences, stored: Record<string, unknown> | undefined): PostPreferences {
+  const { cta, ...rest } = (stored ?? {}) as Record<string, unknown> & { cta?: unknown };
+  const merged = { ...base, ...rest } as PostPreferences;
+  if (!merged.direction && typeof cta === "string" && cta.trim()) merged.direction = `End with: ${cta.trim()}`;
+  return merged;
+}
+
 /**
  * Merge a partially stored form (from an older draft) onto the empty shape so the
  * form always receives every field, and drop fields the form no longer has.
@@ -232,7 +241,7 @@ export function hydratePostForm(raw: unknown): PostFormValues {
       whatHappened: typeof experience?.whatHappened === "string" ? experience.whatHappened : "",
       highlights: Array.isArray(experience?.highlights) ? experience.highlights : [],
     },
-    preferences: { ...base.preferences, ...(value.preferences as object) },
+    preferences: hydratePreferences(base.preferences, value.preferences),
     templateSlug: typeof value.templateSlug === "string" ? value.templateSlug : "",
   } as PostFormValues;
 }

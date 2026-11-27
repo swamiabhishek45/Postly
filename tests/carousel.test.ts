@@ -88,7 +88,7 @@ describe("PDF documents for LinkedIn", () => {
 
 describe("hook length check", () => {
   it("warns when the first line runs past the fold", () => {
-    expect(checkPostQuality(`${"a".repeat(150)}\n\nMore`).some((i) => i.id === "long-hook")).toBe(true);
+    expect(checkPostQuality(`${"a".repeat(220)}\n\nMore`).some((i) => i.id === "long-hook")).toBe(true);
     expect(checkPostQuality("A short hook.\n\nThen the rest of a much longer post.").some((i) => i.id === "long-hook")).toBe(false);
   });
 });

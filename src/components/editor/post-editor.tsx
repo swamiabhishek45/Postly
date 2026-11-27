@@ -274,9 +274,6 @@ export function PostEditor({
           </span>
           <span>{words} words</span>
         </span>
-        <span>
-          {foldY !== null ? 'Text below the dashed line is hidden behind "…more"' : "Fits above the fold"}
-        </span>
       </div>
 
       {issues.length > 0 || tells.length > 0 ? (
