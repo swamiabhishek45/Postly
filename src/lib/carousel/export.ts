@@ -13,7 +13,7 @@ export async function renderCarouselPdf(nodes: HTMLElement[], title: string): Pr
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(title);
-  pdf.setCreator("Apptics");
+  pdf.setCreator("Postly");
 
   for (const node of nodes) {
     const dataUrl = await toJpeg(node, {

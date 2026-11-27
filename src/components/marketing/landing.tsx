@@ -78,7 +78,7 @@ const FAQ = [
   },
   {
     q: "How do carousels work on LinkedIn?",
-    a: "LinkedIn shows a PDF as a swipeable document post. Apptics turns your post into slides, lets you pick a look and edit every slide, then posts the PDF for you or lets you download it.",
+    a: "LinkedIn shows a PDF as a swipeable document post. Postly turns your post into slides, lets you pick a look and edit every slide, then posts the PDF for you or lets you download it.",
   },
   {
     q: "Can I schedule posts?",
@@ -186,7 +186,7 @@ export function Landing() {
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
         <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 rounded-full bg-neutral-100/85 pr-2 pl-5 ring-1 ring-black/5 backdrop-blur-md">
           <div className="flex items-center gap-8">
-            <Link href="/" aria-label="Apptics home">
+            <Link href="/" aria-label="Postly home">
               <Logo />
             </Link>
             <nav aria-label="Sections" className="hidden items-center gap-1 text-sm font-medium text-neutral-700 md:flex">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { format } from "date-fns";
-import { ArrowRight, Check, Flame, PenLine, Snowflake } from "lucide-react";
+import { ArrowRight, Check, PenLine, Snowflake } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp, useDrafts, usePublished } from "@/components/providers/app-provider";
 import { PageContainer } from "@/components/layout/page-header";
@@ -11,7 +11,7 @@ import { CaptureBox } from "@/components/capture/quick-capture";
 import { DraftCard } from "@/components/drafts/draft-card";
 import { Panel } from "@/components/shared/panel";
 import { TemplateIcon } from "@/components/templates/template-icon";
-import { draftStage, goingCold, weekStreak, weekStrip } from "@/lib/drafts/insights";
+import { draftStage, goingCold, weekStrip } from "@/lib/drafts/insights";
 import { snippet } from "@/lib/format";
 import { TEMPLATES } from "@/lib/templates";
 import { SetupChecklist } from "./setup-checklist";
@@ -51,6 +51,8 @@ export function Dashboard() {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-8">
+          {/* On phones the week comes first; on wide screens it sits at the top of the side column. */}
+          <div className="lg:hidden">{now ? <WeekPanel now={now} /> : <div className="h-72" aria-hidden />}</div>
           <CaptureBox className="app-enter" />
 
           {cold.length ? (
@@ -115,7 +117,7 @@ export function Dashboard() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
-          {now ? <WeekPanel now={now} /> : <div className="h-72" aria-hidden />}
+          <div className="max-lg:hidden">{now ? <WeekPanel now={now} /> : <div className="h-72" aria-hidden />}</div>
 
           {upcoming.length ? (
             <Panel title="Up next" action={{ href: "/calendar", label: "Calendar" }} className="app-enter" style={{ "--delay": "80ms" } as React.CSSProperties}>
@@ -179,13 +181,12 @@ export function Dashboard() {
   );
 }
 
-/** This week at a glance: a dot per day, progress toward the weekly goal, and the streak. */
+/** This week at a glance: a dot per day, and progress toward the weekly goal. */
 function WeekPanel({ now }: { now: Date }) {
   const { settings } = useApp();
   const { drafts } = useDrafts();
   const { published } = usePublished();
   const days = useMemo(() => weekStrip(drafts, published, now), [drafts, published, now]);
-  const streak = useMemo(() => weekStreak(published, now), [published, now]);
   const goal = settings.defaults.weeklyGoal || 2;
   const posted = days.reduce((n, d) => n + d.published, 0);
   const planned = days.reduce((n, d) => n + (d.isPast ? 0 : d.scheduled), 0);
@@ -240,17 +241,6 @@ function WeekPanel({ now }: { now: Date }) {
             );
           })}
         </ol>
-
-        <p className="mt-4 flex items-center gap-2 border-t pt-3 text-xs text-muted-foreground">
-          <Flame className={cn("size-4", streak ? "text-[#df704d]" : "text-muted-foreground/50")} aria-hidden />
-          {streak ? (
-            <span>
-              <span className="font-semibold text-foreground">{streak}-week streak.</span> {posted ? "Keep it going." : "Post this week to keep it."}
-            </span>
-          ) : (
-            <span>Post once this week to start a streak.</span>
-          )}
-        </p>
       </div>
     </Panel>
   );

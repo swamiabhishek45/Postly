@@ -8,7 +8,7 @@ export function AuthPage({ children }: { children: React.ReactNode }) {
         <div className="flex flex-col items-center gap-3 text-center">
           <LogoMark className="size-9" />
           <div>
-            <h1 className="text-xl font-semibold">Apptics</h1>
+            <h1 className="text-xl font-semibold">Postly</h1>
             <p className="mt-1 text-sm text-muted-foreground">Write LinkedIn posts that sound like you.</p>
           </div>
         </div>

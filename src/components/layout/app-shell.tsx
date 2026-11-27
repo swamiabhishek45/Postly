@@ -237,7 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <ShellContext.Provider value={shell}>
       <div className="flex min-h-dvh">
         <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-4 lg:flex">
-          <Link href="/dashboard" className="mb-5 flex items-center gap-2 px-1.5" aria-label="Apptics home">
+          <Link href="/dashboard" className="mb-5 flex items-center gap-2 px-1.5" aria-label="Postly home">
             <Logo />
           </Link>
           <button
@@ -257,7 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/85 px-4 backdrop-blur lg:hidden">
-            <Link href="/dashboard" aria-label="Apptics home">
+            <Link href="/dashboard" aria-label="Postly home">
               <Logo />
             </Link>
             <div className="flex items-center gap-1">

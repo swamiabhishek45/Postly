@@ -6,7 +6,7 @@
  * storage or a full disk just mean "no cache", never an error for the user.
  */
 
-const DB_NAME = "apptics";
+const DB_NAME = "postly";
 const STORE = "kv";
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;

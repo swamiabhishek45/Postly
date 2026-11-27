@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Heart, Lightbulb, PartyPopper, ThumbsUp } from "lucide-react";
 import { Sticker } from "@/components/marketing/sticker";
 
-const EVENT = "apptics:celebrate";
+const EVENT = "postly:celebrate";
 
 /** Burst LinkedIn reaction stickers across the screen: for a post going live. */
 export function celebrate() {

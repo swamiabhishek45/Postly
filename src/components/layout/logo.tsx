@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export const APP_NAME = "Apptics";
+export const APP_NAME = "Postly";
 
 /** The pen-and-lines drawing, in a 24 × 24 box. Shared by the logo mark and the favicon (src/app/icon.svg). */
 const PEN_MARK = (
