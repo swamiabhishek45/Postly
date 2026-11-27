@@ -4,7 +4,6 @@ import { Link2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useApp } from "@/components/providers/app-provider";
 import { useConnectLinkedIn } from "@/hooks/use-connect-linkedin";
 import { LinkedInLogo } from "@/components/shared/linkedin-logo";
@@ -29,7 +28,7 @@ export function LinkedInCard() {
   );
 
   return (
-    <section id="linkedin" className="scroll-mt-24 rounded-xl border bg-card">
+    <section id="linkedin" className="scroll-mt-24 rounded-[24px] border bg-card">
       <header className="flex items-start justify-between gap-3 border-b px-5 py-4 sm:px-6">
         <div>
           <h2 className="text-[15px] font-semibold">LinkedIn</h2>
@@ -50,7 +49,7 @@ export function LinkedInCard() {
 
       <div className="px-5 py-5 sm:px-6">
         {!linkedin ? (
-          <Skeleton className="h-12 w-full" />
+          <div className="h-12" />
         ) : !linkedin.configured ? (
           <p className="text-sm">
             The server is missing <span className="font-mono text-xs break-all">{linkedin.missing.join(", ")}</span>. Until it&apos;s set, publishing

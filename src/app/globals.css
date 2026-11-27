@@ -460,3 +460,62 @@
     animation: none;
   }
 }
+
+/*
+ * App: stickers that burst up when a post goes live. Each piece rises, drifts
+ * sideways and spins, then falls away. Reduced motion shows one sticker fading.
+ */
+@keyframes celebrate-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 40px, 0) scale(0.6) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(calc(var(--drift) * 0.8), var(--rise), 0) scale(1) rotate(var(--spin));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), calc(var(--rise) + 18vh), 0) scale(0.9) rotate(calc(var(--spin) * 1.6));
+  }
+}
+
+.celebrate-piece {
+  animation: celebrate-rise 1600ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-piece {
+    bottom: 45%;
+    animation: reveal-fade 300ms var(--ease-out) both;
+  }
+}
+
+/* App pages settle in on arrival: a short rise, never a blur (it repaints). */
+@keyframes app-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+.app-enter {
+  animation: app-enter 360ms var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-enter {
+    animation: reveal-fade 200ms var(--ease-out) both;
+  }
+}
+
+/* A sticker that tilts and lifts a little under a real mouse. */
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .sticker-wiggle {
+    transform: rotate(var(--hover-rotate, -10deg)) scale(1.08);
+  }
+}

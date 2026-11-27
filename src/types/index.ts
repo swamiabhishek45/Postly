@@ -106,6 +106,10 @@ export interface WritingDefaults {
   emojis: boolean;
   language: Language;
   avoidPhrases: string[];
+  /** Posts a week the user is aiming for; drives the streak on Home. */
+  weeklyGoal: number;
+  /** A few posts the user wrote themselves, so the AI can match their rhythm. */
+  voiceSamples: string[];
 }
 
 export interface UserSettings {

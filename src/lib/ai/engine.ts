@@ -48,11 +48,11 @@ function getModel() {
 
 export async function generateVariations(
   form: PostFormValues,
-  options: { avoidPhrases: string[]; signal?: AbortSignal },
+  options: { avoidPhrases: string[]; voiceSamples?: string[]; signal?: AbortSignal },
 ): Promise<GenerationResult> {
   const { model, modelId } = getModel();
   const startedAt = Date.now();
-  const instructions = buildSystemInstructions({ avoidPhrases: options.avoidPhrases });
+  const instructions = buildSystemInstructions({ avoidPhrases: options.avoidPhrases, voiceSamples: options.voiceSamples });
 
   try {
     const result = await generateText({

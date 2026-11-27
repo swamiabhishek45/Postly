@@ -5,6 +5,8 @@ import { carouselSchema } from "@/lib/carousel/types";
 import { hydratePostForm, LANGUAGES, POST_LENGTHS, TONES, WRITING_STYLES } from "./post-form";
 
 export const MAX_IMAGES = 6;
+export const MAX_VOICE_SAMPLES = 3;
+export const VOICE_SAMPLE_MAX = 3000;
 /** ~1.5 MB of base64 per compressed image. */
 const MAX_IMAGE_DATA_URL = 2_000_000;
 
@@ -52,6 +54,8 @@ export const writingDefaultsSchema = z.object({
   emojis: z.boolean(),
   language: z.enum(LANGUAGES),
   avoidPhrases: z.array(z.string().trim().min(1).max(60)).max(40, "Up to 40 phrases"),
+  weeklyGoal: z.number().int().min(1).max(7),
+  voiceSamples: z.array(z.string().trim().max(VOICE_SAMPLE_MAX, `Keep each sample under ${VOICE_SAMPLE_MAX} characters`)).max(MAX_VOICE_SAMPLES),
 });
 
 export const userSettingsSchema = z.object({

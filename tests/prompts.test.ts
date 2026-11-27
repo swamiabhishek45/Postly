@@ -70,6 +70,15 @@ describe("generation prompt", () => {
     expect(buildSystemInstructions({ avoidPhrases: [] })).not.toContain("never wants these words");
   });
 
+  it("adds the user's own posts as voice samples, skipping ones too short to learn from", () => {
+    const sample = "Shipped the boring version first. Nobody noticed, which was the point.\n\nSmall wins compound.";
+    const withVoice = buildSystemInstructions({ avoidPhrases: [], voiceSamples: [sample, "too short"] });
+    expect(withVoice).toContain("THE USER'S OWN VOICE");
+    expect(withVoice).toContain(sample);
+    expect(withVoice).not.toContain("<sample 2>");
+    expect(buildSystemInstructions({ avoidPhrases: [], voiceSamples: [] })).not.toContain("OWN VOICE");
+  });
+
   it("refine prompt forbids new facts", () => {
     expect(buildRefinePrompt({ action: "shorter", content: "Post", emojis: false, hashtags: true })).toContain(
       "Do not add any facts",

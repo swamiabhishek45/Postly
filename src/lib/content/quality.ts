@@ -86,3 +86,65 @@ export function checkPostQuality(text: string, avoidPhrases: string[] = []): Qua
 
   return issues;
 }
+
+/** Words and phrases that read as machine-written wherever they appear, not just as openers. */
+export const AI_TELLS = [
+  "game-changer",
+  "game changer",
+  "synergy",
+  "deep dive",
+  "a testament to",
+  "delve",
+  "unlock",
+  "leverage",
+  "thrilled",
+  "humbled",
+  "fast-paced world",
+  "ever-evolving",
+  "let that sink in",
+  "buckle up",
+];
+
+export interface TellRange {
+  start: number;
+  end: number;
+  reason: string;
+}
+
+/**
+ * Where the text gives itself away: em dashes, stock AI phrases, cliché openers and
+ * the user's own avoid list, as non-overlapping [start, end) ranges in reading order.
+ */
+export function findTells(text: string, avoidPhrases: string[] = []): TellRange[] {
+  const ranges: TellRange[] = [];
+  const lower = text.toLowerCase();
+
+  for (let i = text.indexOf("—"); i !== -1; i = text.indexOf("—", i + 1)) {
+    ranges.push({ start: i, end: i + 1, reason: "Em dash" });
+  }
+
+  const opening = lower.length - lower.trimStart().length;
+  const cliche = CLICHE_OPENERS.find((c) => lower.startsWith(c, opening));
+  if (cliche) ranges.push({ start: opening, end: opening + cliche.length, reason: "Common AI opener" });
+
+  const phrases: [string, string][] = [
+    ...avoidPhrases.map((p) => p.trim()).filter(Boolean).map((p): [string, string] => [p, "On your avoid list"]),
+    ...AI_TELLS.map((p): [string, string] => [p, "Sounds like AI"]),
+  ];
+  for (const [phrase, reason] of phrases) {
+    const re = new RegExp(`(^|[^\\p{L}\\p{M}])(${escapeRegExp(phrase.toLowerCase())})(?=$|[^\\p{L}\\p{M}])`, "gu");
+    for (const match of lower.matchAll(re)) {
+      const start = match.index + match[1]!.length;
+      ranges.push({ start, end: start + match[2]!.length, reason });
+    }
+  }
+
+  ranges.sort((a, b) => a.start - b.start || b.end - a.end);
+  const merged: TellRange[] = [];
+  for (const range of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && range.start < last.end) continue;
+    merged.push(range);
+  }
+  return merged;
+}

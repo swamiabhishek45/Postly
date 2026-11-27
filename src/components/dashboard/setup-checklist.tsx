@@ -33,7 +33,7 @@ export function SetupChecklist() {
   if (items.every((i) => i.done)) return null;
 
   return (
-    <section aria-labelledby="setup-title" className="rounded-xl border bg-card">
+    <section aria-labelledby="setup-title" className="rounded-[24px] border bg-card">
       <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
         <h2 id="setup-title" className="text-sm font-medium">
           Finish setting up

@@ -25,7 +25,7 @@ import { RewriteMenu } from "@/components/editor/ai-actions";
 import { toggleLinePrefix, toggleTextStyle, type LinePrefix } from "@/lib/content/format";
 import type { RefineAction } from "@/lib/ai/prompts";
 import { useClipboard } from "@/hooks/use-clipboard";
-import { checkPostQuality } from "@/lib/content/quality";
+import { checkPostQuality, findTells, type TellRange } from "@/lib/content/quality";
 import { countCharacters, countWords, foldIndex, hasHashtag, LINKEDIN_POST_LIMIT, toggleHashtag } from "@/lib/content/text";
 import type { PostVariation } from "@/types";
 
@@ -87,6 +87,8 @@ export function PostEditor({
   const characters = countCharacters(content);
   const words = countWords(content);
   const issues = useMemo(() => checkPostQuality(content, avoidPhrases), [content, avoidPhrases]);
+  const tells = useMemo(() => findTells(content, avoidPhrases), [content, avoidPhrases]);
+  const highlightRef = useRef<HTMLDivElement>(null);
   const over = characters > LINKEDIN_POST_LIMIT;
   const edited = content !== variation.original;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -206,16 +208,20 @@ export function PostEditor({
         <label htmlFor="post-content" className="sr-only">
           Post text
         </label>
+        {tells.length ? <TellHighlights ref={highlightRef} content={content} tells={tells} /> : null}
         <textarea
           ref={textareaRef}
           id="post-content"
           value={content}
           onKeyDown={onKeyDown}
+          onScroll={(e) => {
+            if (highlightRef.current) highlightRef.current.scrollTop = e.currentTarget.scrollTop;
+          }}
           onChange={(e) => onType(e.target.value)}
           readOnly={busy}
           spellCheck
           className={cn(
-            "block min-h-[260px] w-full resize-y bg-transparent outline-none [field-sizing:content] placeholder:text-muted-foreground sm:min-h-[340px]",
+            "relative block min-h-[260px] w-full resize-y bg-transparent outline-none [field-sizing:content] placeholder:text-muted-foreground sm:min-h-[340px]",
             TEXT_BOX,
             busy && "text-muted-foreground",
           )}
@@ -273,8 +279,14 @@ export function PostEditor({
         </span>
       </div>
 
-      {issues.length > 0 ? (
+      {issues.length > 0 || tells.length > 0 ? (
         <ul className="flex flex-col gap-1 border-t px-4 py-2.5" aria-label="Writing checks">
+          {tells.length ? (
+            <li className="flex items-center gap-2 text-xs text-foreground/70">
+              <span className="h-3 w-5 shrink-0 rounded-sm bg-[#f5bb5c]/35 underline decoration-[#e0952a] decoration-wavy" aria-hidden />
+              {tells.length === 1 ? "1 phrase" : `${tells.length} phrases`} highlighted in the text may read as AI-written.
+            </li>
+          ) : null}
           {issues.map((issue) => (
             <li key={issue.id} className={cn("flex items-start gap-2 text-xs", issue.severity === "error" ? "text-destructive" : "text-foreground/70")}>
               {issue.severity === "error" ? (
@@ -287,6 +299,34 @@ export function PostEditor({
           ))}
         </ul>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * A copy of the text behind the textarea, with invisible glyphs and a marker under each
+ * AI tell. It wraps exactly like the textarea (same box and type), so the marks line up.
+ */
+function TellHighlights({ ref, content, tells }: { ref: React.Ref<HTMLDivElement>; content: string; tells: TellRange[] }) {
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  for (const tell of tells) {
+    if (tell.start > at) parts.push(content.slice(at, tell.start));
+    parts.push(
+      <mark key={tell.start} title={tell.reason} className="rounded-[3px] bg-[#f5bb5c]/35 text-transparent underline decoration-[#e0952a] decoration-wavy decoration-from-font underline-offset-4">
+        {content.slice(tell.start, tell.end)}
+      </mark>,
+    );
+    at = tell.end;
+  }
+  parts.push(content.slice(at), "\u200b");
+  return (
+    <div
+      ref={ref}
+      aria-hidden
+      className={cn("pointer-events-none absolute inset-0 overflow-hidden break-words whitespace-pre-wrap text-transparent select-none", TEXT_BOX)}
+    >
+      {parts}
     </div>
   );
 }

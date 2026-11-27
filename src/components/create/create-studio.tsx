@@ -6,7 +6,7 @@ import { useForm, type FieldErrors } from "react-hook-form";
 import { useUser } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { ArrowLeft, AtSign, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, RefreshCw, Save, Send, Sparkles, X } from "lucide-react";
+import { ArrowLeft, AtSign, PenLine, ShieldCheck, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, RefreshCw, Save, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ import { PublishDialog } from "@/components/linkedin/publish-dialog";
 import { OpenInLinkedInDialog } from "@/components/linkedin/open-in-linkedin-dialog";
 import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
 import { TemplateIcon } from "@/components/templates/template-icon";
+import { TitleTile } from "@/components/layout/app-title";
+import { TITLE_TYPE } from "@/components/marketing/stacked-title";
 import { useVariations } from "@/hooks/use-variations";
 import { useOAuthResult } from "@/hooks/use-oauth-result";
 import { apiFetch, errorMessage } from "@/lib/api/client";
@@ -158,7 +160,7 @@ export function CreateStudio() {
       return;
     }
 
-    const { avoidPhrases: _avoid, ...defaults } = settings.defaults;
+    const { avoidPhrases: _avoid, weeklyGoal: _goal, voiceSamples: _voice, ...defaults } = settings.defaults;
     const values = emptyPostForm(defaults);
     const chosen = getTemplate(templateParam);
     if (chosen) {
@@ -268,7 +270,7 @@ export function CreateStudio() {
     try {
       const result = await apiFetch<GenerationResult>("/api/generate", {
         method: "POST",
-        json: { form: values, avoidPhrases: settings.defaults.avoidPhrases },
+        json: { form: values, avoidPhrases: settings.defaults.avoidPhrases, voiceSamples: settings.defaults.voiceSamples },
         signal: controller.signal,
       });
       const preferred = preferredVariation(values.preferences.style);
@@ -346,15 +348,8 @@ export function CreateStudio() {
     toast.success(`${next.name} template applied`, { description: "Event type, preferences and guidance were updated." });
   };
 
-  if (loadState === "loading") {
-    return (
-      <div className="mx-auto max-w-6xl space-y-4 px-4 py-10 sm:px-6 lg:px-10">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  // Drafts open from the device cache, so this is at most a frame; nothing to show for it.
+  if (loadState === "loading") return <div className="min-h-dvh" aria-busy="true" />;
 
   if (loadState === "error") {
     return (
@@ -485,6 +480,14 @@ export function CreateStudio() {
             </nav>
 
             <div className="mx-auto w-full max-w-3xl">
+              <h2 className={cn(TITLE_TYPE, "app-enter mb-6 text-[1.7rem] text-balance sm:text-[2.1rem]")}>
+                <span className="block">
+                  Tell it like it happened <TitleTile icon={PenLine} color="#378fe9" />
+                </span>
+                <span className="block text-muted-foreground/60">
+                  The AI only uses what you write <TitleTile icon={ShieldCheck} color="#6dae4f" tilt={6} /> here.
+                </span>
+              </h2>
               {!draftId ? (
                 <div className="mb-5">
                   <p className="mb-2 text-xs font-medium text-muted-foreground">Start from a template</p>

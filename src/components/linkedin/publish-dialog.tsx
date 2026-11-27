@@ -1,5 +1,6 @@
 "use client";
 
+import { celebrate } from "@/components/shared/celebration";
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, ExternalLink, FlaskConical, ImageIcon, Link2, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -103,6 +104,7 @@ function PublishBody({
       });
       await store.addPublished(post).catch(() => undefined);
       setPhase({ kind: "done", post });
+      if (post.status !== "failed") celebrate();
       onPublished(post);
     } catch (error) {
       if (error instanceof ApiError) {

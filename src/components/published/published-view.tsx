@@ -6,12 +6,12 @@ import { Check, Copy, ExternalLink, FileText, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useApp } from "@/components/providers/app-provider";
-import { PageContainer, PageHeader } from "@/components/layout/page-header";
-import { EmptyState, ErrorState } from "@/components/shared/empty-state";
+import { usePublished } from "@/components/providers/app-provider";
+import { AppTitle, TitleTile } from "@/components/layout/app-title";
+import { Panel } from "@/components/shared/panel";
+import { PageContainer } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useClipboard } from "@/hooks/use-clipboard";
-import { useResource } from "@/hooks/use-resource";
 import { formatDateTime } from "@/lib/format";
 import type { PublishedPost } from "@/types";
 
@@ -68,17 +68,20 @@ function PostRow({ post }: { post: PublishedPost }) {
 }
 
 export function PublishedView() {
-  const { store } = useApp();
-  const posts = useResource(() => store.listPublished(), [store]);
+  const { published, ready } = usePublished();
+  const live = published.filter((p) => p.status === "published").length;
 
   return (
     <PageContainer>
-      <PageHeader title="Published posts" description="Your publishing history, including simulated runs and failed attempts." />
-      {posts.loading ? (
-        <Skeleton className="h-48 rounded-xl" />
-      ) : posts.error ? (
-        <ErrorState message={posts.error} onRetry={posts.reload} />
-      ) : !posts.data?.length ? (
+      <AppTitle
+        lead={
+          <>
+            {ready && live ? `${live} post${live === 1 ? "" : "s"}` : "Nothing"} out there <TitleTile icon={Send} color="#6dae4f" />
+          </>
+        }
+        rest="Everything you've sent, simulated or tried."
+      />
+      {!ready ? null : !published.length ? (
         <EmptyState
           icon={Send}
           title="Nothing published yet"
@@ -90,11 +93,13 @@ export function PublishedView() {
           }
         />
       ) : (
-        <ul className="divide-y rounded-xl border bg-card">
-          {posts.data.map((post) => (
-            <PostRow key={post.id} post={post} />
-          ))}
-        </ul>
+        <Panel className="app-enter">
+          <ul className="divide-y">
+            {published.map((post) => (
+              <PostRow key={post.id} post={post} />
+            ))}
+          </ul>
+        </Panel>
       )}
     </PageContainer>
   );

@@ -9,6 +9,8 @@ export const DEFAULT_WRITING: WritingDefaults = {
   emojis: DEFAULT_PREFERENCES.emojis,
   language: DEFAULT_PREFERENCES.language,
   avoidPhrases: [],
+  weeklyGoal: 2,
+  voiceSamples: [],
 };
 
 export const DEFAULT_SETTINGS: UserSettings = {

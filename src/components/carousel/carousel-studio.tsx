@@ -23,7 +23,6 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -36,12 +35,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useApp } from "@/components/providers/app-provider";
+import { useApp, useDrafts } from "@/components/providers/app-provider";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
-import { EmptyState, ErrorState } from "@/components/shared/empty-state";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ChoiceGroup } from "@/components/forms/choice-group";
 import { useOAuthResult } from "@/hooks/use-oauth-result";
-import { useResource } from "@/hooks/use-resource";
 import { apiFetch, errorMessage } from "@/lib/api/client";
 import { downloadBytes, pdfFilename, renderCarouselPdf } from "@/lib/carousel/export";
 import { slidesFromPost } from "@/lib/carousel/split";
@@ -86,9 +84,8 @@ export function CarouselStudio() {
 }
 
 function DraftPicker() {
-  const { store } = useApp();
-  const drafts = useResource(() => store.listDrafts(), [store]);
-  const ready = (drafts.data ?? []).filter((d) => d.finalContent.trim().length >= 40);
+  const { drafts, ready: loaded } = useDrafts();
+  const ready = drafts.filter((d) => d.finalContent.trim().length >= 40);
 
   return (
     <PageContainer>
@@ -96,15 +93,7 @@ function DraftPicker() {
         title="Carousels"
         description="Turn a post into swipeable slides. LinkedIn shows them as a document post, and people can flip through each idea."
       />
-      {drafts.loading ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-36 rounded-xl" />
-          ))}
-        </div>
-      ) : drafts.error ? (
-        <ErrorState message={drafts.error} onRetry={drafts.reload} />
-      ) : ready.length === 0 ? (
+      {!loaded ? null : ready.length === 0 ? (
         <EmptyState
           icon={GalleryHorizontalEnd}
           title="No posts to turn into slides yet"
@@ -299,8 +288,7 @@ function CarouselEditor({ draftId }: { draftId: string }) {
   if (!draft) {
     return (
       <PageContainer>
-        <Skeleton className="mb-4 h-8 w-56" />
-        <Skeleton className="h-96 w-full max-w-xl" />
+        <div className="min-h-96" aria-busy="true" />
       </PageContainer>
     );
   }

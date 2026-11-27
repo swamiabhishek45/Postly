@@ -14,6 +14,18 @@ import { getTemplate } from "@/lib/templates";
 
 export interface PromptContext {
   avoidPhrases: string[];
+  /** Posts the user wrote themselves: match their rhythm, never their facts. */
+  voiceSamples?: string[];
+}
+
+function voiceSection(samples: string[] | undefined): string {
+  const usable = (samples ?? []).map((s) => s.trim()).filter((s) => s.length >= 40);
+  if (!usable.length) return "";
+  return `
+
+THE USER'S OWN VOICE
+Below are posts the user wrote themselves. Match how they write: sentence length, line breaks, how formal they are, how they open and close, whether they use emojis or hashtags. Do not copy their sentences, topics or facts; facts come only from the fact sheet.
+${usable.map((s, i) => `<sample ${i + 1}>\n${s}\n</sample ${i + 1}>`).join("\n")}`;
 }
 
 /** The accepted word range for a length: the target, give or take 10%. Hashtags don't count. */
@@ -126,7 +138,7 @@ NON-NEGOTIABLE RULES
 
 ${WRITING_STYLE}
 
-${DEPTH_GUIDE}`;
+${DEPTH_GUIDE}${voiceSection(context.voiceSamples)}`;
 }
 
 function section(title: string, value: string | string[] | undefined): string | null {

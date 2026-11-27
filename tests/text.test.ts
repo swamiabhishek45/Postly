@@ -103,3 +103,19 @@ describe("checkPostQuality", () => {
     expect(checkPostQuality("")).toEqual([]);
   });
 });
+
+describe("findTells", () => {
+  it("finds em dashes, AI phrases, cliché openers and avoid-list words without overlaps", async () => {
+    const { findTells } = await import("@/lib/content/quality");
+    const text = "I'm excited to share that this was a game-changer — truly. Synergy everywhere.";
+    const tells = findTells(text, ["truly", "synergy"]);
+    const words = tells.map((t) => text.slice(t.start, t.end));
+    expect(words).toEqual(["I'm excited to share", "game-changer", "—", "truly", "Synergy"]);
+    expect(tells.find((t) => text.slice(t.start, t.end) === "truly")?.reason).toBe("On your avoid list");
+  });
+
+  it("doesn't match inside other words", async () => {
+    const { findTells } = await import("@/lib/content/quality");
+    expect(findTells("We unlocked the leverage-free plan", [])).toHaveLength(1); // "leverage" yes, "unlocked" no
+  });
+});

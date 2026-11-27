@@ -59,10 +59,11 @@ function ScheduleBody({
   const { config, linkedin, refreshLinkedIn, store } = useApp();
   const { connect, connecting } = useConnectLinkedIn();
 
-  const initial = useMemo(
-    () => (scheduledAt ? new Date(scheduledAt) : defaultScheduleTime(initialDay ?? new Date())),
-    [scheduledAt, initialDay],
-  );
+  const initial = useMemo(() => {
+    // Moving a scheduled post to another day (dragged on the calendar) keeps its time of day.
+    if (scheduledAt && initialDay) return atLocalTime(initialDay, format(new Date(scheduledAt), "HH:mm"));
+    return scheduledAt ? new Date(scheduledAt) : defaultScheduleTime(initialDay ?? new Date());
+  }, [scheduledAt, initialDay]);
   const [day, setDay] = useState<Date>(startOfDay(initial));
   const [time, setTime] = useState(format(initial, "HH:mm"));
   const [dayOpen, setDayOpen] = useState(false);
