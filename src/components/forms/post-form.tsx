@@ -208,29 +208,6 @@ export function PostForm({
             />
           </Field>
         </div>
-        <Field
-          label="Add URL"
-          htmlFor="people-urls"
-          hint="LinkedIn profile URLs of people to tag later. Not sent to the AI."
-          error={typeof errors.people?.profileUrls?.message === "string" ? errors.people.profileUrls.message : undefined}
-        >
-          <Controller
-            control={control}
-            name="people.profileUrls"
-            render={({ field }) => (
-              <ListInput
-                id="people-urls"
-                type="url"
-                value={field.value}
-                onChange={field.onChange}
-                placeholder="https://www.linkedin.com/in/…"
-                addLabel="Add URL"
-                maxLength={300}
-                itemErrors={Array.isArray(errors.people?.profileUrls) ? errors.people.profileUrls.map((e) => e?.message) : undefined}
-              />
-            )}
-          />
-        </Field>
       </FormSection>
 
       <FormSection id="preferences" step="C" title="Writing preferences" description="Sets the voice for all three variations." revealOnError={errorIn("preferences")}>

@@ -42,7 +42,8 @@ export const draftInputSchema = z
     images: z.array(imageSchema).max(MAX_IMAGES, `Up to ${MAX_IMAGES} images`),
     carousel: carouselSchema.nullable(),
     status: z.enum(["draft", "published"]),
-    generatedAt: z.string().datetime().nullable(),
+    // Postgres returns timestamps with an offset ("+00:00"), so a reopened draft sends one back.
+    generatedAt: z.iso.datetime({ offset: true }).nullable(),
   })
   .partial();
 

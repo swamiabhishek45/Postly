@@ -102,6 +102,18 @@ export function CreateStudio() {
   const suppressDirty = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const openPublishAfterLoad = useRef(false);
+  /** The draft id as soon as a save returns it, for saves already queued behind that one. */
+  const draftIdRef = useRef<string | null>(null);
+  /** Counts edits; a save only clears `dirty` if nothing changed while it ran. */
+  const editSeq = useRef(0);
+  const saveChain = useRef<Promise<unknown>>(Promise.resolve());
+  /** Bumped whenever another draft (or a new post) is loaded into the page. */
+  const loadSeq = useRef(0);
+
+  const markDirty = useCallback(() => {
+    editSeq.current += 1;
+    setDirty(true);
+  }, []);
 
   const resetForm = useCallback(
     (values: PostFormValues) => {
@@ -117,10 +129,10 @@ export function CreateStudio() {
   // Any form edit marks the workspace as unsaved.
   useEffect(() => {
     const subscription = form.watch(() => {
-      if (!suppressDirty.current) setDirty(true);
+      if (!suppressDirty.current) markDirty();
     });
     return () => subscription.unsubscribe();
-  }, [form]);
+  }, [form, markDirty]);
 
   // Load a draft or initialise a new post (once settings are known, so defaults apply).
   useEffect(() => {
@@ -128,6 +140,8 @@ export function CreateStudio() {
     const key = `${draftParam}|${templateParam}`;
     if (loadedKey.current === key) return;
     loadedKey.current = key;
+    loadSeq.current += 1;
+    setSaving(false);
     abortRef.current?.abort();
 
     if (draftParam) {
@@ -139,6 +153,7 @@ export function CreateStudio() {
           setTemplate(getTemplate(draft.formData.templateSlug));
           setImages(draft.images);
           setDraftId(draft.id);
+          draftIdRef.current = draft.id;
           setDraftStatus(draft.status);
           setScheduledAt(draft.scheduledAt);
           setScheduleError(draft.scheduleError);
@@ -170,6 +185,7 @@ export function CreateStudio() {
     setTemplate(chosen);
     setImages([]);
     setDraftId(null);
+    draftIdRef.current = null;
     setDraftStatus("draft");
     setScheduledAt(null);
     setScheduleError(null);
@@ -203,57 +219,75 @@ export function CreateStudio() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  type SaveOptions = { silent?: boolean; variations?: PostVariation[]; selected?: VariationKey; centralMessage?: string; generatedAt?: string | null };
+
+  /** The draft as it stands right now, so a queued save writes what was there when it was asked for. */
+  const buildPayload = (options: SaveOptions): DraftInput => {
+    const values = form.getValues();
+    const list = options.variations ?? variations.variations;
+    const selected = options.selected ?? variations.selected;
+    return {
+      title: draftTitle(values.event.name),
+      eventName: values.event.name.trim(),
+      formData: values,
+      generatedVariations: list,
+      centralMessage: options.centralMessage ?? centralMessage,
+      selectedVariation: list.length ? selected : null,
+      finalContent: list.find((v) => v.key === selected)?.content ?? "",
+      images,
+      generatedAt: options.generatedAt !== undefined ? options.generatedAt : generatedAt,
+    };
+  };
+  const buildPayloadRef = useRef(buildPayload);
+  useEffect(() => {
+    buildPayloadRef.current = buildPayload;
+  });
+
+  /**
+   * Saves the draft. Saves run one at a time, so a new post is created once, never twice.
+   * A save asked for before switching to another draft still lands on the draft it was asked for.
+   */
   const save = useCallback(
-    async (
-      options: {
-        silent?: boolean;
-        variations?: PostVariation[];
-        selected?: VariationKey;
-        centralMessage?: string;
-        generatedAt?: string | null;
-      } = {},
-    ): Promise<string> => {
-      const values = form.getValues();
-      const list = options.variations ?? variations.variations;
-      const selected = options.selected ?? variations.selected;
-      const payload: DraftInput = {
-        title: draftTitle(values.event.name),
-        eventName: values.event.name.trim(),
-        formData: values,
-        generatedVariations: list,
-        centralMessage: options.centralMessage ?? centralMessage,
-        selectedVariation: list.length ? selected : null,
-        finalContent: list.find((v) => v.key === selected)?.content ?? "",
-        images,
-        generatedAt: options.generatedAt !== undefined ? options.generatedAt : generatedAt,
-      };
-      setSaving(true);
-      try {
-        const saved = draftId ? await store.updateDraft(draftId, payload) : await store.createDraft(payload);
-        if (!draftId) {
-          setDraftId(saved.id);
-          loadedKey.current = `${saved.id}|null`;
-          router.replace(`/create?draft=${saved.id}`, { scroll: false });
+    (options: SaveOptions = {}): Promise<string> => {
+      const payload = buildPayloadRef.current(options);
+      const session = loadSeq.current;
+      const askedFor = draftIdRef.current;
+      const seq = editSeq.current;
+      const run = async () => {
+        const current = loadSeq.current === session;
+        const existing = current ? draftIdRef.current : askedFor;
+        if (current) setSaving(true);
+        try {
+          const saved = existing ? await store.updateDraft(existing, payload) : await store.createDraft(payload);
+          if (loadSeq.current !== session) return saved.id;
+          if (!existing) {
+            draftIdRef.current = saved.id;
+            setDraftId(saved.id);
+            loadedKey.current = `${saved.id}|null`;
+            router.replace(`/create?draft=${saved.id}`, { scroll: false });
+          }
+          setDraftStatus(saved.status);
+          setScheduledAt(saved.scheduledAt);
+          setScheduleError(saved.scheduleError);
+          if (editSeq.current === seq) setDirty(false);
+          if (!options.silent) toast.success("Draft saved");
+          return saved.id;
+        } catch (error) {
+          toast.error(errorMessage(error, "Couldn't save your draft."), { id: "draft-save" });
+          throw error;
+        } finally {
+          if (loadSeq.current === session) setSaving(false);
         }
-        setDraftStatus(saved.status);
-        setScheduledAt(saved.scheduledAt);
-        setScheduleError(saved.scheduleError);
-        setDirty(false);
-        if (!options.silent) toast.success("Draft saved");
-        return saved.id;
-      } catch (error) {
-        toast.error(errorMessage(error, "Couldn't save your draft."));
-        throw error;
-      } finally {
-        setSaving(false);
-      }
+      };
+      const next = saveChain.current.then(run, run);
+      saveChain.current = next.catch(() => undefined);
+      return next;
     },
-    [form, variations.variations, variations.selected, centralMessage, images, generatedAt, draftId, store, router],
+    [store, router],
   );
 
   const onInvalid = (errors: FieldErrors<PostFormValues>) => {
     setView("details");
-    toast.error("A few fields need attention before generating.");
     const path = firstErrorPath(errors);
     if (path) setTimeout(() => form.setFocus(path as Parameters<typeof form.setFocus>[0]), 50);
   };
@@ -325,9 +359,15 @@ export function CreateStudio() {
         },
       });
       variations.apply(key, content);
-      setDirty(true);
+      markDirty();
       toast.success(REFINE_ACTIONS[action].label, {
-        action: { label: "Undo", onClick: () => variations.undo(key) },
+        action: {
+          label: "Undo",
+          onClick: () => {
+            variations.undo(key);
+            markDirty();
+          },
+        },
       });
     } catch (error) {
       toast.error(errorMessage(error));
@@ -382,7 +422,6 @@ export function CreateStudio() {
               {draftStatus === "scheduled" && scheduledAt ? (
                 <span className="flex items-center gap-1 font-medium text-brand">
                   <CalendarClock className="size-3" /> Scheduled · {format(new Date(scheduledAt), "EEE d MMM, HH:mm")}
-                  {dirty ? <span className="font-normal text-muted-foreground"> · unsaved changes</span> : null}
                 </span>
               ) : saving ? (
                 <>
@@ -526,7 +565,7 @@ export function CreateStudio() {
                   images={images}
                   onImagesChange={(next) => {
                     setImages(next);
-                    setDirty(true);
+                    markDirty();
                   }}
                   template={template}
                 />
@@ -613,34 +652,35 @@ export function CreateStudio() {
                     </div>
                   ) : null}
 
-                  {centralMessage ? (
-                    <p className="text-sm text-muted-foreground">
-                      <span className="font-medium text-foreground">Central story:</span> {centralMessage}
-                    </p>
-                  ) : null}
-
-                  <VariationTabs variations={variations.variations} selected={variations.selected} onSelect={variations.select} />
+                  <VariationTabs
+                    variations={variations.variations}
+                    selected={variations.selected}
+                    onSelect={(key) => {
+                      variations.select(key);
+                      markDirty();
+                    }}
+                  />
 
                   <PostEditor
                     variation={current}
                     content={current.content}
                     onType={(content) => {
                       variations.type(current.key, content);
-                      setDirty(true);
+                      markDirty();
                     }}
                     onApply={(content) => {
                       variations.apply(current.key, content);
-                      setDirty(true);
+                      markDirty();
                     }}
                     canUndo={variations.canUndo}
                     canRedo={variations.canRedo}
                     onUndo={() => {
                       variations.undo(current.key);
-                      setDirty(true);
+                      markDirty();
                     }}
                     onRedo={() => {
                       variations.redo(current.key);
-                      setDirty(true);
+                      markDirty();
                     }}
                     busy={refining !== null}
                     avoidPhrases={settings.defaults.avoidPhrases}

@@ -50,7 +50,7 @@ function toSummary(row: DraftRow): DraftSummary {
     status: row.status,
     scheduledAt: row.scheduled_at ?? null,
     scheduleError: row.schedule_error ?? null,
-    generatedAt: row.generated_at,
+    generatedAt: row.generated_at ? new Date(row.generated_at).toISOString() : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

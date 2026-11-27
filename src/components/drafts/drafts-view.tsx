@@ -17,13 +17,12 @@ import { Keys } from "@/components/layout/command-menu";
 import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
 import { Panel, StagePill } from "@/components/shared/panel";
 import { errorMessage } from "@/lib/api/client";
-import { coldDays, draftStage, STAGE_META, STAGE_ORDER, type DraftStage } from "@/lib/drafts/insights";
+import { coldDays, draftStage, STAGE_META, STAGE_ORDER } from "@/lib/drafts/insights";
 import { formatRelative, snippet } from "@/lib/format";
 import { EVENT_TYPE_LABELS } from "@/lib/validations/post-form";
 import type { DraftSummary } from "@/types";
 import { stageLabel } from "./draft-card";
 
-type Filter = "all" | Exclude<DraftStage, "published">;
 
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
@@ -49,23 +48,15 @@ export function DraftsView() {
   const router = useRouter();
   const coarse = useCoarsePointer();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState<DraftSummary | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Published posts leave the drafts list; they live on the Published page.
   const unpublished = useMemo(() => drafts.filter((d) => d.status !== "published"), [drafts]);
-  const counts = useMemo(() => {
-    const c: Record<Filter, number> = { all: unpublished.length, attention: 0, idea: 0, written: 0, scheduled: 0 };
-    for (const d of unpublished) c[draftStage(d) as Exclude<DraftStage, "published">] += 1;
-    return c;
-  }, [unpublished]);
-
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matches = unpublished.filter((d) => {
-      if (filter !== "all" && draftStage(d) !== filter) return false;
       if (!q) return true;
       return [d.title, d.eventName, d.finalContent, d.formData.experience.whatHappened].some((v) => v.toLowerCase().includes(q));
     });
@@ -75,7 +66,7 @@ export function DraftsView() {
         .filter((d) => draftStage(d) === stage)
         .sort((a, b) => (stage === "scheduled" ? (a.scheduledAt ?? "").localeCompare(b.scheduledAt ?? "") : 0)),
     })).filter((g) => g.items.length > 0);
-  }, [unpublished, query, filter]);
+  }, [unpublished, query]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const selected = flat.find((d) => d.id === selectedId) ?? null;
@@ -168,9 +159,8 @@ export function DraftsView() {
     <PageContainer className="max-w-7xl">
       <h1 className="sr-only">Drafts</h1>
 
-      <div className="app-enter mb-5 flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="flex items-center gap-2 md:contents">
-        <div className="relative min-w-0 flex-1 md:w-72 md:flex-none">
+      <div className="app-enter mb-5 flex items-center gap-2">
+        <div className="relative min-w-0 flex-1 md:max-w-72">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             ref={searchRef}
@@ -183,37 +173,17 @@ export function DraftsView() {
           />
           <Keys keys="f" className="absolute top-1/2 right-3 -translate-y-1/2 max-md:hidden" />
         </div>
-        <Button size="lg" className="h-10 shrink-0 rounded-full md:order-last md:ml-auto" asChild>
+        <Button size="lg" className="h-10 shrink-0 rounded-full md:ml-auto" asChild>
           <Link href="/create">
             <PenLine /> New post
           </Link>
         </Button>
-        </div>
-        <div role="radiogroup" aria-label="Filter by stage" className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 md:pb-0">
-          {(["all", ...STAGE_ORDER] as Filter[]).map((f) => (
-            <button
-              key={f}
-              type="button"
-              role="radio"
-              aria-checked={filter === f}
-              onClick={() => setFilter(f)}
-              className={cn(
-                "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors",
-                filter === f ? "bg-foreground text-background" : "bg-muted/70 text-foreground/75 hover:bg-muted",
-              )}
-            >
-              {f !== "all" ? <span className="size-1.5 rounded-full" style={{ background: STAGE_META[f].color }} aria-hidden /> : null}
-              {f === "all" ? "All" : STAGE_META[f].label}
-              <span className={cn("tabular-nums", filter === f ? "text-background/60" : "text-muted-foreground")}>{counts[f]}</span>
-            </button>
-          ))}
-        </div>
       </div>
 
       {!ready ? null : unpublished.length === 0 ? (
         <EmptyDrafts />
       ) : flat.length === 0 ? (
-        <p className="rounded-[24px] bg-muted/50 px-6 py-14 text-center text-sm text-muted-foreground">Nothing matches. Try another word or filter.</p>
+        <p className="rounded-[24px] bg-muted/50 px-6 py-14 text-center text-sm text-muted-foreground">Nothing matches. Try another word.</p>
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="flex min-w-0 flex-col gap-5">
