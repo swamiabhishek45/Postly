@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, ExternalLink, FlaskConical, Link2, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -193,26 +194,24 @@ function Body({
           Cancel
         </Button>
         {needsConnection ? (
-          <Button
+          <ActionButton
             onClick={() => connect(`/carousel?draft=${draftId}`).catch((error) => toast.error(errorMessage(error, "Couldn't start connecting LinkedIn.")))}
-            disabled={connecting}
+            icon={Link2}
+            busy={connecting}
+            busyLabel="Opening LinkedIn…"
           >
-            {connecting ? <Loader2 className="animate-spin" /> : <Link2 />}
             {linkedin?.needsReconnect || tokenRejected ? "Reconnect LinkedIn" : "Connect LinkedIn"}
-          </Button>
+          </ActionButton>
         ) : (
-          <Button onClick={() => void publish()} disabled={!confirmed || busy || tooLong || !caption.trim() || linkedin === null}>
-            {busy ? <Loader2 className="animate-spin" /> : simulated ? <FlaskConical /> : <Send />}
-            {phase.kind === "working"
-              ? phase.step === "pdf"
-                ? "Creating PDF…"
-                : "Uploading slides…"
-              : simulated
-                ? "Run simulated post"
-                : phase.kind === "error"
-                  ? "Try again"
-                  : "Post now"}
-          </Button>
+          <ActionButton
+            onClick={() => void publish()}
+            icon={simulated ? FlaskConical : Send}
+            busy={busy}
+            busyLabel={phase.kind === "working" && phase.step === "pdf" ? "Creating PDF…" : "Uploading slides…"}
+            disabled={!busy && (!confirmed || tooLong || !caption.trim() || linkedin === null)}
+          >
+            {simulated ? "Run simulated post" : phase.kind === "error" ? "Try again" : "Post now"}
+          </ActionButton>
         )}
       </DialogFooter>
     </>

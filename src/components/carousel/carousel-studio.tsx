@@ -11,7 +11,6 @@ import {
   Copy,
   Download,
   GalleryHorizontalEnd,
-  Loader2,
   Plus,
   Scissors,
   Send,
@@ -21,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -316,10 +316,9 @@ function CarouselEditor({ draftId }: { draftId: string }) {
           </div>
           {carousel ? (
             <div className="ml-auto flex items-center gap-2">
-              <Button variant="outline" onClick={() => void download()} disabled={exporting}>
-                {exporting ? <Loader2 className="animate-spin" /> : <Download />}
+              <ActionButton variant="outline" onClick={() => void download()} icon={Download} busy={exporting} busyLabel={<span className="hidden sm:inline">Exporting…</span>}>
                 <span className="hidden sm:inline">Download PDF</span>
-              </Button>
+              </ActionButton>
               <Button onClick={() => setPublishOpen(true)} disabled={!canPost}>
                 <Send /> Post
               </Button>
@@ -353,10 +352,16 @@ function CarouselEditor({ draftId }: { draftId: string }) {
                     />
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button onClick={() => void start("ai")} disabled={writing || !config.ai.configured} className="sm:flex-1">
-                      {writing ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                      {writing ? "Writing slides…" : "Write slides with AI"}
-                    </Button>
+                    <ActionButton
+                      onClick={() => void start("ai")}
+                      icon={Sparkles}
+                      busy={writing}
+                      busyLabel="Writing slides…"
+                      disabled={!writing && !config.ai.configured}
+                      className="sm:flex-1"
+                    >
+                      Write slides with AI
+                    </ActionButton>
                     <Button variant="outline" onClick={() => void start("split")} disabled={writing} className="sm:flex-1">
                       <Scissors /> Split my post into slides
                     </Button>
@@ -769,9 +774,9 @@ function DesignPanel({
       <div className="flex flex-col gap-2 border-t pt-4">
         <p className="text-[13px] font-medium">Start over</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => onRestart("ai")} disabled={!aiConfigured || writing}>
-            {writing ? <Loader2 className="animate-spin" /> : <Sparkles />} Rewrite with AI
-          </Button>
+          <ActionButton variant="outline" size="sm" onClick={() => onRestart("ai")} icon={Sparkles} busy={writing} busyLabel="Rewriting…" disabled={!writing && !aiConfigured}>
+            Rewrite with AI
+          </ActionButton>
           <Button variant="outline" size="sm" onClick={() => onRestart("split")} disabled={writing}>
             <Scissors /> Split post again
           </Button>

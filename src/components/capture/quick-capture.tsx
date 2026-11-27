@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Loader2, Shuffle } from "lucide-react";
+import { ArrowRight, Shuffle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/components/providers/app-provider";
 import { errorMessage } from "@/lib/api/client";
@@ -104,14 +105,29 @@ export function CaptureBox({
             <Shuffle /> <span className="max-[380px]:hidden">Another question</span>
           </Button>
           <div className="flex items-center gap-1.5">
-            <Button type="button" variant="ghost" size="sm" disabled={!ready || saving !== null} onClick={() => void submit(false)}>
-              {saving === "save" ? <Loader2 className="animate-spin" /> : null}
+            <ActionButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              busy={saving === "save"}
+              busyLabel="Saving…"
+              disabled={!ready || saving === "write"}
+              onClick={() => void submit(false)}
+            >
               Save for later
-            </Button>
-            <Button type="button" size="sm" className="rounded-full px-3.5" disabled={!ready || saving !== null} onClick={() => void submit(true)}>
-              {saving === "write" ? <Loader2 className="animate-spin" /> : null}
-              Write it <ArrowRight />
-            </Button>
+            </ActionButton>
+            <ActionButton
+              type="button"
+              size="sm"
+              className="rounded-full px-3.5"
+              icon={ArrowRight}
+              busy={saving === "write"}
+              busyLabel="Opening…"
+              disabled={!ready || saving === "save"}
+              onClick={() => void submit(true)}
+            >
+              Write it
+            </ActionButton>
           </div>
         </div>
       </div>

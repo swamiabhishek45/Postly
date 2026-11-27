@@ -519,3 +519,32 @@
     transform: rotate(var(--hover-rotate, -10deg)) scale(1.08);
   }
 }
+
+/*
+ * Keys: buttons are raised like physical keys and sink when pressed (or while they work).
+ * "strong" is for filled buttons, "soft" for outlined ones. Dark mode needs deeper drop
+ * shadows and a fainter top sheen, so the values live here rather than in class names.
+ */
+:root,
+.theme-light {
+  --key-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --key-raised-strong:
+    0 1px 1px rgb(0 0 0 / 0.18), 0 2px 4px -1px rgb(0 0 0 / 0.18), 0 6px 12px -6px rgb(0 0 0 / 0.3),
+    inset 0 1px 1px rgb(255 255 255 / 0.2), inset 0 -2px 4px rgb(0 0 0 / 0.35);
+  --key-sunk-strong: 0 1px 1px rgb(0 0 0 / 0.1), inset 0 2px 5px rgb(0 0 0 / 0.45), inset 0 -1px 1px rgb(255 255 255 / 0.06);
+  --key-raised-soft:
+    0 1px 1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.8),
+    inset 0 -1px 2px rgb(0 0 0 / 0.06);
+  --key-sunk-soft: inset 0 1px 3px rgb(0 0 0 / 0.14);
+}
+
+.dark {
+  --key-raised-strong:
+    0 1px 1px rgb(0 0 0 / 0.5), 0 2px 4px -1px rgb(0 0 0 / 0.5), 0 6px 12px -6px rgb(0 0 0 / 0.6),
+    inset 0 1px 1px rgb(255 255 255 / 0.7), inset 0 -2px 4px rgb(0 0 0 / 0.18);
+  --key-sunk-strong: inset 0 2px 5px rgb(0 0 0 / 0.3), inset 0 -1px 1px rgb(255 255 255 / 0.3);
+  --key-raised-soft:
+    0 1px 1px rgb(0 0 0 / 0.45), 0 2px 4px -2px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.07),
+    inset 0 -1px 2px rgb(0 0 0 / 0.35);
+  --key-sunk-soft: inset 0 1px 3px rgb(0 0 0 / 0.55);
+}

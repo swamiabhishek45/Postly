@@ -10,6 +10,7 @@ import { ArrowLeft, AtSign, CalendarClock, Check, CircleAlert, GalleryHorizontal
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -460,10 +461,18 @@ export function CreateStudio() {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" onClick={() => save().catch(() => undefined)} disabled={saving || generating}>
-              {saving ? <Loader2 className="animate-spin" /> : <Save />}
+            <ActionButton
+              variant="outline"
+              icon={Save}
+              onAction={() => save({ silent: true })}
+              busy={saving}
+              busyLabel={<span className="hidden sm:inline">Saving…</span>}
+              doneLabel={<span className="hidden sm:inline">Saved</span>}
+              disabled={generating}
+              aria-label="Save draft"
+            >
               <span className="hidden sm:inline">Save draft</span>
-            </Button>
+            </ActionButton>
             {view === "write" && hasVariations && draftStatus !== "published" && draftStatus !== "publishing" ? (
               <Button
                 variant="outline"
@@ -581,10 +590,16 @@ export function CreateStudio() {
                     Back to editor
                   </Button>
                 ) : null}
-                <Button onClick={requestGenerate} disabled={generating || !config.ai.configured} size="lg" className="min-w-44 px-6">
-                  {generating ? <Loader2 className="animate-spin" /> : null}
-                  {generating ? "Generating…" : hasVariations ? "Regenerate posts" : "Generate posts"}
-                </Button>
+                <ActionButton
+                  onClick={requestGenerate}
+                  busy={generating}
+                  busyLabel="Generating…"
+                  disabled={!generating && !config.ai.configured}
+                  size="lg"
+                  className="min-w-44 px-6"
+                >
+                  {hasVariations ? "Regenerate posts" : "Generate posts"}
+                </ActionButton>
               </div>
             </div>
           </div>

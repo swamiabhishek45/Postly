@@ -5,7 +5,6 @@ import {
   AlertCircle,
   ArrowRight,
   Bold,
-  Check,
   Copy,
   Hash,
   Italic,
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { RewriteMenu } from "@/components/editor/ai-actions";
@@ -83,7 +83,7 @@ export function PostEditor({
   onRefine: (action: RefineAction) => void;
   refineDisabled?: boolean;
 }) {
-  const { copied, copy } = useClipboard();
+  const { copy } = useClipboard();
   const characters = countCharacters(content);
   const words = countWords(content);
   const issues = useMemo(() => checkPostQuality(content, avoidPhrases), [content, avoidPhrases]);
@@ -174,10 +174,20 @@ export function PostEditor({
           <IconButton label="Reset to the AI version" onClick={() => onApply(variation.original)} disabled={!edited || busy}>
             <RotateCcw />
           </IconButton>
-          <Button type="button" variant="ghost" size="sm" onClick={() => copy(content)} disabled={!content.trim()} className="ml-1">
-            {copied ? <Check className="text-success" /> : <Copy />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
+          <ActionButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            icon={Copy}
+            doneLabel="Copied"
+            onAction={async () => {
+              if (!(await copy(content))) throw new Error("copy failed");
+            }}
+            disabled={!content.trim()}
+            className="ml-1"
+          >
+            Copy
+          </ActionButton>
         </div>
       </div>
 

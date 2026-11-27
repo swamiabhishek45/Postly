@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, ExternalLink, FlaskConical, ImageIcon, Link2, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import {
   Dialog,
   DialogContent,
@@ -249,15 +250,19 @@ function PublishBody({
                 Cancel
               </Button>
               {needsConnection ? (
-                <Button onClick={connect} disabled={connecting}>
-                  {connecting ? <Loader2 className="animate-spin" /> : <Link2 />}
+                <ActionButton onClick={connect} icon={Link2} busy={connecting} busyLabel="Opening LinkedIn…">
                   {linkedin?.needsReconnect || tokenRejected ? "Reconnect LinkedIn" : "Connect LinkedIn"}
-                </Button>
+                </ActionButton>
               ) : (
-                <Button onClick={publish} disabled={!confirmed || busy || tooLong || empty || linkedin === null}>
-                  {busy ? <Loader2 className="animate-spin" /> : simulated ? <FlaskConical /> : <Send />}
-                  {busy ? (imageCount > 0 ? "Uploading photos…" : "Publishing…") : simulated ? "Run simulated publish" : phase.kind === "error" ? "Try again" : "Publish now"}
-                </Button>
+                <ActionButton
+                  onClick={publish}
+                  icon={simulated ? FlaskConical : Send}
+                  busy={busy}
+                  busyLabel={imageCount > 0 ? "Uploading photos…" : "Publishing…"}
+                  disabled={!busy && (!confirmed || tooLong || empty || linkedin === null)}
+                >
+                  {simulated ? "Run simulated publish" : phase.kind === "error" ? "Try again" : "Publish now"}
+                </ActionButton>
               )}
             </DialogFooter>
           </>

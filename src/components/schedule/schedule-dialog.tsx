@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { addDays, format, startOfDay } from "date-fns";
-import { AlertCircle, CalendarDays, ChevronDown, Clock, Link2, Loader2 } from "lucide-react";
+import { AlertCircle, CalendarDays, ChevronDown, Clock, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -249,29 +250,42 @@ function ScheduleBody({
 
       <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
         {scheduledAt ? (
-          <Button variant="ghost" className="sm:mr-auto" onClick={cancelSchedule} disabled={pending !== null}>
-            {pending === "cancel" ? <Loader2 className="animate-spin" /> : null}
+          <ActionButton
+            variant="ghost"
+            className="sm:mr-auto"
+            onClick={cancelSchedule}
+            busy={pending === "cancel"}
+            busyLabel="Unscheduling…"
+            disabled={pending === "schedule"}
+          >
             Unschedule
-          </Button>
+          </ActionButton>
         ) : null}
         <Button variant="secondary" size="lg" className="h-11 rounded-xl px-5 text-[15px]" onClick={onClose} disabled={pending !== null}>
           Cancel
         </Button>
         {unavailable ? null : needsConnection ? (
-          <Button size="lg" className="h-11 rounded-xl px-5 text-[15px]" onClick={startConnect} disabled={connecting}>
-            {connecting ? <Loader2 className="animate-spin" /> : <Link2 />}
+          <ActionButton
+            size="lg"
+            className="h-11 rounded-xl px-5 text-[15px]"
+            onClick={startConnect}
+            icon={Link2}
+            busy={connecting}
+            busyLabel="Opening LinkedIn…"
+          >
             {linkedin?.needsReconnect || tokenRejected ? "Reconnect LinkedIn" : "Connect LinkedIn"}
-          </Button>
+          </ActionButton>
         ) : (
-          <Button
+          <ActionButton
             size="lg"
             className="h-11 rounded-xl px-5 text-[15px]"
             onClick={schedule}
-            disabled={pending !== null || Boolean(timeProblem) || linkedin === null}
+            busy={pending === "schedule"}
+            busyLabel="Scheduling…"
+            disabled={pending === "cancel" || (pending === null && (Boolean(timeProblem) || linkedin === null))}
           >
-            {pending === "schedule" ? <Loader2 className="animate-spin" /> : null}
             {scheduledAt ? "Reschedule" : "Schedule post"}
-          </Button>
+          </ActionButton>
         )}
       </div>
     </>

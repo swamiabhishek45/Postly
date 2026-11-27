@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Plus, Sparkles, Upload, X } from "lucide-react";
+import { Plus, Sparkles, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -373,10 +374,9 @@ export function SettingsForm() {
         <Button type="button" variant="ghost" onClick={() => reset(settings)} disabled={!isDirty || saving}>
           Discard
         </Button>
-        <Button type="submit" disabled={!isDirty || saving}>
-          {saving ? <Loader2 className="animate-spin" /> : null}
+        <ActionButton type="submit" busy={saving} busyLabel="Saving…" disabled={!isDirty && !saving}>
           Save settings
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );

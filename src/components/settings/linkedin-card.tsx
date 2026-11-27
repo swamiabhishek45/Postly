@@ -1,9 +1,9 @@
 "use client";
 
-import { Link2, Loader2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
 import { useApp } from "@/components/providers/app-provider";
 import { useConnectLinkedIn } from "@/hooks/use-connect-linkedin";
 import { LinkedInLogo } from "@/components/shared/linkedin-logo";
@@ -22,9 +22,9 @@ export function LinkedInCard() {
   };
 
   const connectButton = (label: string) => (
-    <Button onClick={() => void start()} disabled={connecting}>
-      {connecting ? <Loader2 className="animate-spin" /> : <Link2 />} {label}
-    </Button>
+    <ActionButton onClick={() => void start()} icon={Link2} busy={connecting} busyLabel="Opening LinkedIn…">
+      {label}
+    </ActionButton>
   );
 
   return (
