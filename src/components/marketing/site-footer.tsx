@@ -80,8 +80,8 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Start",
     links: [
-      { label: "Write a post", href: "/sign-up", icon: PenLine, color: "#0a66c2", rot: -10 },
-      { label: "Get started", href: "/sign-up", icon: UserPlus, color: "#6dae4f", rot: 8 },
+      { label: "Write a post", href: "/sign-in", icon: PenLine, color: "#0a66c2", rot: -10 },
+      { label: "Get started", href: "/sign-in", icon: UserPlus, color: "#6dae4f", rot: 8 },
       { label: "Sign in", href: "/sign-in", icon: LogIn, color: "#378fe9", rot: 6 },
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, color: "#7c3aed", rot: -8 },
     ],

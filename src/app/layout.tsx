@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full bg-background">
-        <ClerkProvider appearance={{ theme: shadcn }}>
+        <ClerkProvider appearance={{ theme: shadcn }} signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/dashboard">
           <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
           <Toaster position="bottom-left" closeButton mobileOffset={{ bottom: 88 }} />
         </ClerkProvider>

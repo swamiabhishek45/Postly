@@ -106,7 +106,7 @@ function AuthActions({ compact = false }: { compact?: boolean }) {
               <Link href="/sign-in">Sign in</Link>
             </Button>
             <Button className={pill} asChild>
-              <Link href="/sign-up">
+              <Link href="/sign-in">
                 Get started <ArrowRight />
               </Link>
             </Button>
@@ -226,7 +226,7 @@ export function Landing() {
             </p>
             <div style={onLoad(380, 8)} className="reveal-on-load mt-9 flex flex-col gap-3 sm:flex-row">
               <Button size="lg" className="h-12 rounded-full px-6 text-[15px]" asChild>
-                <Link href="/sign-up">
+                <Link href="/sign-in">
                   <PenLine /> Write your first post
                 </Link>
               </Button>
@@ -340,7 +340,7 @@ export function Landing() {
             </Reveal>
             <Reveal delay={420} rise={8} blur={0} className="relative z-10">
               <Button size="lg" className="h-12 rounded-full bg-white px-6 text-[15px] text-neutral-900 hover:bg-white/90" asChild>
-                <Link href="/sign-up">
+                <Link href="/sign-in">
                   Get started <ArrowRight />
                 </Link>
               </Button>

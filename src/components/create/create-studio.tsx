@@ -6,7 +6,7 @@ import { useForm, type FieldErrors } from "react-hook-form";
 import { useUser } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { ArrowLeft, AtSign, PenLine, ShieldCheck, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, RefreshCw, Save, Send, Sparkles, X } from "lucide-react";
+import { ArrowLeft, AtSign, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, RefreshCw, Save, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,8 +30,6 @@ import { PublishDialog } from "@/components/linkedin/publish-dialog";
 import { OpenInLinkedInDialog } from "@/components/linkedin/open-in-linkedin-dialog";
 import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
 import { TemplateIcon } from "@/components/templates/template-icon";
-import { TitleTile } from "@/components/layout/app-title";
-import { TITLE_TYPE } from "@/components/marketing/stacked-title";
 import { useVariations } from "@/hooks/use-variations";
 import { useOAuthResult } from "@/hooks/use-oauth-result";
 import { apiFetch, errorMessage } from "@/lib/api/client";
@@ -480,14 +478,7 @@ export function CreateStudio() {
             </nav>
 
             <div className="mx-auto w-full max-w-3xl">
-              <h2 className={cn(TITLE_TYPE, "app-enter mb-6 text-[1.7rem] text-balance sm:text-[2.1rem]")}>
-                <span className="block">
-                  Tell it like it happened <TitleTile icon={PenLine} color="#378fe9" />
-                </span>
-                <span className="block text-muted-foreground/60">
-                  The AI only uses what you write <TitleTile icon={ShieldCheck} color="#6dae4f" tilt={6} /> here.
-                </span>
-              </h2>
+              <h1 className="sr-only">New post</h1>
               {!draftId ? (
                 <div className="mb-5">
                   <p className="mb-2 text-xs font-medium text-muted-foreground">Start from a template</p>
@@ -544,18 +535,15 @@ export function CreateStudio() {
           </div>
 
           <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/90 backdrop-blur lg:left-60">
-            <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-              <p className="hidden text-xs text-muted-foreground sm:block">
-                {hasVariations ? "Regenerating replaces the current variations." : "Generates three distinct variations from your details."}
-              </p>
-              <div className="flex flex-1 justify-end gap-2 sm:flex-none">
+            <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+              <div className="flex items-center justify-center gap-2">
                 {hasVariations ? (
-                  <Button variant="outline" onClick={() => setView("write")}>
+                  <Button variant="outline" size="lg" onClick={() => setView("write")}>
                     Back to editor
                   </Button>
                 ) : null}
-                <Button onClick={requestGenerate} disabled={generating || !config.ai.configured} size="lg" className="px-4">
-                  {generating ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                <Button onClick={requestGenerate} disabled={generating || !config.ai.configured} size="lg" className="min-w-44 px-6">
+                  {generating ? <Loader2 className="animate-spin" /> : null}
                   {generating ? "Generating…" : hasVariations ? "Regenerate posts" : "Generate posts"}
                 </Button>
               </div>

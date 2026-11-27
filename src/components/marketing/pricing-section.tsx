@@ -61,7 +61,7 @@ export function PricingSection() {
               </p>
               <p className="mt-2 text-sm text-muted-foreground">{plan.note}</p>
               <Button className="mt-6 h-12 w-full rounded-full bg-neutral-900 text-[15px] text-white hover:bg-neutral-800" asChild>
-                <Link href="/sign-up">{plan.cta}</Link>
+                <Link href="/sign-in">{plan.cta}</Link>
               </Button>
               <ul className="mt-7 flex flex-col gap-3 text-[15px]">
                 {plan.features.map((f) => (

@@ -13,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useApp, useDrafts } from "@/components/providers/app-provider";
 import { PageContainer } from "@/components/layout/page-header";
-import { AppTitle, TitleTile } from "@/components/layout/app-title";
 import { Keys } from "@/components/layout/command-menu";
 import { ScheduleDialog } from "@/components/schedule/schedule-dialog";
 import { Panel, StagePill } from "@/components/shared/panel";
@@ -165,40 +164,13 @@ export function DraftsView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [flat, selectedId, selected, router, schedule, duplicate, remove]);
 
-  const waiting = counts.idea + counts.written;
-
   return (
     <PageContainer className="max-w-7xl">
-      <AppTitle
-        lead={
-          ready ? (
-            <>
-              {waiting || "No"} draft{waiting === 1 ? "" : "s"} <TitleTile icon={FileText} color="#f5bb5c" dark />
-            </>
-          ) : (
-            <>Your drafts</>
-          )
-        }
-        rest={
-          counts.attention ? (
-            <>
-              and <span className="text-[#df704d]">{counts.attention} needing you.</span>
-            </>
-          ) : (
-            "waiting for their moment."
-          )
-        }
-        actions={
-          <Button size="lg" className="rounded-full" asChild>
-            <Link href="/create">
-              <PenLine /> New post
-            </Link>
-          </Button>
-        }
-      />
+      <h1 className="sr-only">Drafts</h1>
 
-      <div className="app-enter mb-5 flex flex-col gap-3 md:flex-row md:items-center" style={{ "--delay": "40ms" } as React.CSSProperties}>
-        <div className="relative md:w-72">
+      <div className="app-enter mb-5 flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="flex items-center gap-2 md:contents">
+        <div className="relative min-w-0 flex-1 md:w-72 md:flex-none">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             ref={searchRef}
@@ -211,7 +183,13 @@ export function DraftsView() {
           />
           <Keys keys="f" className="absolute top-1/2 right-3 -translate-y-1/2 max-md:hidden" />
         </div>
-        <div role="radiogroup" aria-label="Filter by stage" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 md:pb-0">
+        <Button size="lg" className="h-10 shrink-0 rounded-full md:order-last md:ml-auto" asChild>
+          <Link href="/create">
+            <PenLine /> New post
+          </Link>
+        </Button>
+        </div>
+        <div role="radiogroup" aria-label="Filter by stage" className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 md:pb-0">
           {(["all", ...STAGE_ORDER] as Filter[]).map((f) => (
             <button
               key={f}

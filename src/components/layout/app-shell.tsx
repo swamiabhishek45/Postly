@@ -189,7 +189,6 @@ function TabBar({ onCapture, onMore }: { onCapture: () => void; onMore: () => vo
                 onClick={onCapture}
                 aria-label="Capture a moment"
                 className="flex size-12 -translate-y-2 items-center justify-center rounded-[16px] bg-[#378fe9] text-white shadow-[0_8px_20px_-6px_rgba(55,143,233,0.7)] ring-4 ring-background transition-transform active:scale-95"
-                style={{ rotate: "-6deg" }}
               >
                 <Plus className="size-6" strokeWidth={2.5} />
               </button>
