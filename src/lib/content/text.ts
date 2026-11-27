@@ -3,9 +3,35 @@
  * No server or browser dependencies: safe to import anywhere and easy to test.
  */
 
+import { graphemeIndex } from "@/lib/content/format";
+
 export const LINKEDIN_POST_LIMIT = 3000;
 /** LinkedIn collapses posts after roughly this many characters with "…see more". */
 export const LINKEDIN_FOLD_CHARS = 210;
+/** …or after this many lines, whichever comes first. */
+export const LINKEDIN_FOLD_LINES = 3;
+
+/**
+ * Where "…more" cuts the post: a string index, or null when the whole post shows.
+ * The editor's fold line and the feed preview both use this, so they always agree.
+ */
+export function foldIndex(text: string): number | null {
+  let cut = graphemeIndex(text, LINKEDIN_FOLD_CHARS);
+  // Never split a word: step back to the last space on the same line.
+  if (cut !== null && /\S/.test(text[cut] ?? "")) {
+    const space = text.slice(0, cut).search(/[ \t]\S*$/);
+    if (space > text.lastIndexOf("\n", cut - 1)) cut = space;
+  }
+  let lineEnd = -1;
+  for (let i = 0; i < LINKEDIN_FOLD_LINES; i++) {
+    lineEnd = text.indexOf("\n", lineEnd + 1);
+    if (lineEnd === -1) break;
+  }
+  if (lineEnd !== -1) cut = cut === null ? lineEnd : Math.min(cut, lineEnd);
+  // Only whitespace after the cut: nothing is hidden.
+  if (cut === null || !text.slice(cut).trim()) return null;
+  return cut;
+}
 
 const EMOJI_RE =
   /(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2})️?/gu;

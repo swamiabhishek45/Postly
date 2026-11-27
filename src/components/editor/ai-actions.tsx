@@ -1,6 +1,8 @@
 "use client";
 
-import { AlignLeft, Briefcase, Flag, Loader2, Minimize2, MessageCircle, Scissors, Sparkles, Type } from "lucide-react";
+import { AlignLeft, Briefcase, ChevronDown, Flag, Loader2, Minimize2, MessageCircle, Scissors, Sparkles, Type } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { REFINE_ACTIONS, type RefineAction } from "@/lib/ai/prompts";
 
@@ -17,7 +19,8 @@ const ICONS: Record<RefineAction, React.ComponentType<{ className?: string }>> =
 
 const ORDER: RefineAction[] = ["hook", "natural", "shorter", "engaging", "professional", "ending", "trim", "simplify"];
 
-export function AIActions({
+/** "Rewrite" toolbar button: a menu of AI rewrites for the whole post. */
+export function RewriteMenu({
   running,
   disabled,
   onRun,
@@ -27,38 +30,33 @@ export function AIActions({
   onRun: (action: RefineAction) => void;
 }) {
   return (
-    <div className="rounded-xl border bg-card">
-      <div className="flex items-center justify-between border-b px-4 py-2.5">
-        <h3 className="text-[13px] font-medium">Refine with AI</h3>
-        <span className="text-xs text-muted-foreground">You can undo any change</span>
-      </div>
-      <div className="grid grid-cols-1 gap-1 p-1.5 min-[480px]:grid-cols-2">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={disabled || running !== null}
+          className="group gap-1.5 data-[state=open]:bg-muted"
+        >
+          {running ? <Loader2 className="animate-spin text-brand" /> : <Sparkles className="text-brand" />}
+          {running ? "Rewriting…" : "Rewrite"}
+          <ChevronDown className="size-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" sideOffset={6} className="w-64 rounded-xl p-1.5">
+        <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1">The whole post</DropdownMenuLabel>
         {ORDER.map((action) => {
           const Icon = ICONS[action];
-          const isRunning = running === action;
           return (
-            <button
-              key={action}
-              type="button"
-              disabled={disabled || running !== null}
-              onClick={() => onRun(action)}
-              className={cn(
-                "flex h-9 items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-foreground/80 transition-colors outline-none",
-                "hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40",
-                "disabled:pointer-events-none disabled:opacity-50",
-                isRunning && "bg-brand-soft text-foreground opacity-100!",
-              )}
-            >
-              {isRunning ? (
-                <Loader2 className="size-3.5 shrink-0 animate-spin text-brand" />
-              ) : (
-                <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-              )}
-              <span className="truncate">{REFINE_ACTIONS[action].label}</span>
-            </button>
+            <DropdownMenuItem key={action} onSelect={() => onRun(action)} className={cn("gap-2.5 rounded-lg px-2.5 py-2 text-[14px]")}>
+              <Icon className="size-4 text-muted-foreground" />
+              {REFINE_ACTIONS[action].label}
+            </DropdownMenuItem>
           );
         })}
-      </div>
-    </div>
+        <p className="px-2.5 pt-1.5 pb-1 text-[11px] text-muted-foreground">You can undo any change.</p>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

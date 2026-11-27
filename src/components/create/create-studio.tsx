@@ -25,7 +25,6 @@ import { useApp } from "@/components/providers/app-provider";
 import { FORM_SECTIONS, PostForm } from "@/components/forms/post-form";
 import { VariationTabs } from "@/components/editor/variation-tabs";
 import { PostEditor } from "@/components/editor/post-editor";
-import { AIActions } from "@/components/editor/ai-actions";
 import { PostPreview } from "@/components/preview/post-preview";
 import { PublishDialog } from "@/components/linkedin/publish-dialog";
 import { OpenInLinkedInDialog } from "@/components/linkedin/open-in-linkedin-dialog";
@@ -654,9 +653,10 @@ export function CreateStudio() {
                     }}
                     busy={refining !== null}
                     avoidPhrases={settings.defaults.avoidPhrases}
+                    refining={refining}
+                    onRefine={refine}
+                    refineDisabled={!config.ai.configured || current.content.trim().length < 20}
                   />
-
-                  <AIActions running={refining} onRun={refine} disabled={!config.ai.configured || current.content.trim().length < 20} />
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Button variant="ghost" onClick={() => setView("details")}>

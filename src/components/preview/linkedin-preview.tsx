@@ -1,8 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Earth, Ellipsis, Hand, Heart, ImageIcon, MessageSquareText, Repeat2, SendHorizontal, Smile, ThumbsUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { foldIndex } from "@/lib/content/text";
 import type { EventImage } from "@/types";
 
 /** LinkedIn's own system font stack, so line breaks and the fold look like the real feed. */
@@ -121,20 +122,10 @@ export interface LinkedInPreviewProps {
 /** A LinkedIn feed post. Colours come from the --li-* variables, so it follows the preview's light or dark mode. */
 export function LinkedInPreview({ content, name, headline, avatarUrl, images, device = "desktop", flush = false, className }: LinkedInPreviewProps) {
   const [expanded, setExpanded] = useState(false);
-  const [overflowing, setOverflowing] = useState(false);
-  const textRef = useRef<HTMLDivElement>(null);
   const mobile = device === "mobile";
-
-  // Re-measure the fold whenever the text or width changes.
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el) return;
-    const measure = () => setOverflowing(el.scrollHeight - el.clientHeight > 2);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [content, device, expanded]);
+  // Same cut as the editor's dashed fold line.
+  const cut = foldIndex(content);
+  const collapsed = !expanded && cut !== null;
 
   const displayName = name.trim() || "Your Name";
   const displayHeadline = headline.trim() || "Your headline";
@@ -173,30 +164,15 @@ export function LinkedInPreview({ content, name, headline, avatarUrl, images, de
       <div className="relative px-4 pt-2 pb-2">
         {content.trim() ? (
           <>
-            <div
-              ref={textRef}
-              className={cn(
-                "break-words whitespace-pre-wrap",
-                "text-sm leading-5",
-                // Three lines before "…more", on the phone and the desktop feed alike.
-                !expanded && "max-h-[60px] overflow-hidden",
-              )}
-            >
-              <RichText text={content} />
+            <div className="break-words whitespace-pre-wrap text-sm leading-5">
+              <RichText text={collapsed ? content.slice(0, cut!).trimEnd() : content} />
+              {collapsed ? (
+                <button type="button" onClick={() => setExpanded(true)} className="ml-1 text-(--li-muted) hover:text-(--li-link) hover:underline">
+                  …more
+                </button>
+              ) : null}
             </div>
-            {!expanded && overflowing ? (
-              <button
-                type="button"
-                onClick={() => setExpanded(true)}
-                className={cn(
-                  "absolute bottom-2 pl-6 text-(--li-muted) [background:linear-gradient(to_right,transparent,var(--li-card)_1.25rem)] hover:text-(--li-link) hover:underline",
-                  "right-4 text-sm leading-5",
-                )}
-              >
-                …more
-              </button>
-            ) : null}
-            {expanded ? (
+            {expanded && cut !== null ? (
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
