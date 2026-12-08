@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Show } from "@clerk/nextjs";
 import {
   ArrowRight,
+  ArrowUpRight,
   FolderOpen,
   Layers,
   Palette,
@@ -20,8 +21,8 @@ import { ScaledSlide } from "@/components/carousel/slide";
 import { BorderBeam } from "@/components/marketing/border-beam";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { FolderShowcase } from "@/components/marketing/folder-showcase";
+import { GitHubStarLink } from "@/components/marketing/github-star-link";
 import { GravityBox } from "@/components/marketing/gravity-box";
-import { MobileNav } from "@/components/marketing/mobile-nav";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { MomentsGrid } from "@/components/marketing/moments-grid";
 import { SiteFooter } from "@/components/marketing/site-footer";
@@ -96,9 +97,8 @@ const FAQ = [
 ];
 
 function AuthActions({ compact = false }: { compact?: boolean }) {
-  const pill = "h-10 rounded-full bg-neutral-900 px-4 text-white hover:bg-neutral-800";
   return (
-    <Suspense fallback={<div className="h-10 w-32" />}>
+    <Suspense fallback={<div className="h-11 w-32" />}>
       <Show
         when="signed-in"
         fallback={
@@ -106,19 +106,15 @@ function AuthActions({ compact = false }: { compact?: boolean }) {
             <Button variant="ghost" className={cn("rounded-full hover:bg-black/5", compact && "hidden sm:inline-flex")} asChild>
               <Link href="/sign-in">Sign in</Link>
             </Button>
-            <Button className={pill} asChild>
-              <Link href="/sign-in">
-                Get started <ArrowRight />
-              </Link>
-            </Button>
+            <Link href="/sign-in" className="btn-raised">
+              Get started <ArrowUpRight />
+            </Link>
           </div>
         }
       >
-        <Button className={pill} asChild>
-          <Link href="/dashboard">
-            Open the app <ArrowRight />
-          </Link>
-        </Button>
+        <Link href="/dashboard" className="btn-raised">
+          Open the app <ArrowUpRight />
+        </Link>
       </Show>
     </Suspense>
   );
@@ -198,9 +194,9 @@ export function Landing() {
               ))}
             </nav>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5 sm:gap-3">
+            <GitHubStarLink />
             <AuthActions compact />
-            <MobileNav links={NAV_LINKS} />
           </div>
         </div>
       </header>
