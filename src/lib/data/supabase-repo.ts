@@ -226,6 +226,34 @@ export async function listPublished(supabase: SupabaseClient, userId: string): P
   return (data as PublishedRow[]).map(toPublished);
 }
 
+/**
+ * Deletes a publish record. When it was a successful publish, its draft (status
+ * "published", hidden from Drafts) goes too, so nothing is left orphaned.
+ * Returns the id of the draft removed with it, if any.
+ */
+export async function deletePublished(supabase: SupabaseClient, userId: string, id: string): Promise<{ draftId: string | null }> {
+  const { data, error } = await supabase
+    .from("published_posts")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", id)
+    .select("draft_id, status")
+    .maybeSingle();
+  if (error) dbError("delete this post", error);
+  if (!data) throw new ApiError(404, "NOT_FOUND", "This post doesn't exist or was already deleted.");
+  const row = data as { draft_id: string | null; status: PublishedPost["status"] };
+  if (!row.draft_id || row.status === "failed") return { draftId: null };
+  const { data: removed, error: draftError } = await supabase
+    .from("drafts")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", row.draft_id)
+    .eq("status", "published")
+    .select("id");
+  if (draftError) dbError("delete this post's draft", draftError);
+  return { draftId: removed?.length ? row.draft_id : null };
+}
+
 export async function recordPublished(
   supabase: SupabaseClient,
   userId: string,

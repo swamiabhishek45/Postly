@@ -161,7 +161,7 @@ export function Dashboard() {
                     >
                       <span
                         className="flex size-8 shrink-0 items-center justify-center rounded-[10px] text-white shadow-sm transition-transform duration-300 ease-[var(--ease-pop)] group-hover:scale-110"
-                        style={{ background: TEMPLATE_COLORS[i], rotate: `${i % 2 ? 5 : -5}deg` }}
+                        style={{ background: TEMPLATE_COLORS[i] }}
                       >
                         <TemplateIcon icon={template.icon} className="size-4" />
                       </span>

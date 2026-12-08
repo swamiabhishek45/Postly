@@ -416,6 +416,26 @@ export function createSyncEngine(
       });
     },
 
+    deletePublished(id) {
+      const before = snap.published;
+      const post = before?.find((p) => p.id === id);
+      set({ published: (before ?? []).filter((p) => p.id !== id) });
+      // Its published draft goes with it (the server only removes it when it's still "published").
+      const linked = post?.draftId && post.status !== "failed" ? snap.drafts?.find((d) => d.id === post.draftId && d.status === "published") : undefined;
+      const restoreDraft = linked ? removeLocal(linked.id) : undefined;
+      return write(
+        async () => {
+          const result = await base.deletePublished(id);
+          if (result.draftId) dropFull(result.draftId);
+          return result;
+        },
+        () => {
+          set({ published: before });
+          restoreDraft?.();
+        },
+      );
+    },
+
     async getSettings() {
       if (snap.settings) return snap.settings;
       const settings = await base.getSettings();

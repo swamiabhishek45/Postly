@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { ViewTransition, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   FileText,
@@ -57,6 +57,61 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Where a page sits in the sidebar order (unknown pages count as the end). */
+function navIndex(pathname: string) {
+  const i = NAV.findIndex(({ href }) => isActive(pathname, href));
+  return i === -1 ? NAV.length : i;
+}
+
+/**
+ * The page slides the way the sidebar reads: going to a tab lower in the list
+ * brings the page up from below, going higher brings it down from above.
+ */
+function navTypes(pathname: string, href: string) {
+  return [navIndex(href) >= navIndex(pathname) ? "nav-down" : "nav-up"];
+}
+
+/** Every tab's page, fetched in the background once the app is up, so switching never waits on the network. */
+function usePrefetchTabs() {
+  const router = useRouter();
+  useEffect(() => {
+    const prefetch = () => NAV.forEach(({ href }) => router.prefetch(href));
+    // Safari has no requestIdleCallback.
+    if (typeof window.requestIdleCallback !== "function") {
+      const timer = setTimeout(prefetch, 600);
+      return () => clearTimeout(timer);
+    }
+    const id = window.requestIdleCallback(prefetch, { timeout: 2000 });
+    return () => window.cancelIdleCallback(id);
+  }, [router]);
+}
+
+/**
+ * After the first page, the view transition carries arrivals, so each page's own
+ * staggered "app-enter" settle stops playing (it made switching feel slow).
+ */
+function useMarkNavigated(pathname: string) {
+  const first = useRef(pathname);
+  useEffect(() => {
+    if (pathname !== first.current) document.documentElement.dataset.navigated = "";
+  }, [pathname]);
+}
+
+/** The page area: keyed by its section so the old page leaves and the new one arrives as one transition. */
+function PageTransition({ pathname, children }: { pathname: string; children: React.ReactNode }) {
+  const section = pathname.split("/")[1] ?? "";
+  return (
+    <ViewTransition
+      key={section}
+      enter={{ "nav-down": "nav-down", "nav-up": "nav-up", default: "page-fade" }}
+      exit={{ "nav-down": "nav-down", "nav-up": "nav-up", default: "page-fade" }}
+      default="none"
+    >
+      <div>{children}</div>
+    </ViewTransition>
+  );
+}
+
 /** Sidebar badges: drafts waiting, posts scheduled, and a dot when something failed. */
 function useNavCounts() {
   const { drafts } = useDrafts();
@@ -88,6 +143,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           <Link
             key={href}
             href={href}
+            transitionTypes={navTypes(pathname, href)}
             onClick={onNavigate}
             onPointerEnter={href === "/drafts" ? () => void sync.revalidate() : undefined}
             aria-current={active ? "page" : undefined}
@@ -182,6 +238,7 @@ function TabBar({ onCapture }: { onCapture: () => void }) {
             <Link
               key={tab.href}
               href={tab.href}
+              transitionTypes={navTypes(pathname, tab.href)}
               aria-current={isActive(pathname, tab.href) ? "page" : undefined}
               className={cn(
                 "relative flex flex-col items-center gap-0.5 py-1 text-[11px] text-muted-foreground transition-colors",
@@ -213,6 +270,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const openCapture = useCallback(() => setCaptureOpen(true), []);
   const openCommand = useCallback(() => setCommandOpen(true), []);
   const shell = useMemo(() => ({ openCapture, openCommand }), [openCapture, openCommand]);
+  usePrefetchTabs();
+  useMarkNavigated(pathname);
 
   return (
     <ShellContext.Provider value={shell}>
@@ -253,7 +312,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
             </div>
           </header>
-          <main className={cn("flex-1", !focusRoute && "pb-24 lg:pb-0")}>{children}</main>
+          <main className={cn("flex-1", !focusRoute && "pb-24 lg:pb-0")}>
+            <PageTransition pathname={pathname}>{children}</PageTransition>
+          </main>
         </div>
       </div>
 

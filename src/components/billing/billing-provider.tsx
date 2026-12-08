@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Coins } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action-button";
@@ -248,8 +248,8 @@ function Paywall({
     <Dialog open={open} onOpenChange={(next) => !buying && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="mb-1 flex size-10 items-center justify-center rounded-[12px] bg-[#378fe9] text-white" style={{ rotate: "-6deg" }}>
-            <Sparkles className="size-5" />
+          <div className="mb-1 flex size-10 items-center justify-center rounded-[12px] bg-[#378fe9] text-white">
+            <Coins className="size-5" />
           </div>
           <DialogTitle>
             {outOf ? (kind === "post" ? `You've used your ${FREE_POSTS} free posts` : `You've used your ${FREE_CAROUSELS} free carousels`) : "Get more credits"}

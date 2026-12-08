@@ -25,6 +25,8 @@ export interface DataStore {
   listPublished(): Promise<PublishedPost[]>;
   /** Persist a publish record returned by /api/publish. The server already does this in Supabase mode. */
   addPublished(post: PublishedPost): Promise<void>;
+  /** Remove a publish record (and its published draft) from Postly; the post stays on LinkedIn. Returns the draft removed with it. */
+  deletePublished(id: string): Promise<{ draftId: string | null }>;
   getSettings(): Promise<UserSettings>;
   saveSettings(settings: UserSettings): Promise<UserSettings>;
 }
@@ -42,6 +44,7 @@ export function createRemoteStore(): DataStore {
     unscheduleDraft: (id) => apiFetch(`/api/drafts/${id}/schedule`, { method: "DELETE" }),
     listPublished: () => apiFetch("/api/published", { cache: "no-store" }),
     addPublished: async () => {},
+    deletePublished: (id) => apiFetch(`/api/published/${id}`, { method: "DELETE" }),
     getSettings: () => apiFetch("/api/settings", { cache: "no-store" }),
     saveSettings: (settings) => apiFetch("/api/settings", { method: "PUT", json: settings }),
   };
@@ -170,6 +173,17 @@ export function createLocalStore(): DataStore {
       if (post.draftId && post.status === "published") {
         await store.updateDraft(post.draftId, { status: "published" }).catch(() => undefined);
       }
+    },
+    async deletePublished(id) {
+      const list = read<PublishedPost[]>(KEYS.published, []);
+      const post = list.find((p) => p.id === id);
+      if (!post) notFound();
+      write(KEYS.published, list.filter((p) => p.id !== id));
+      if (!post.draftId || post.status === "failed") return { draftId: null };
+      const draft = drafts().find((d) => d.id === post.draftId);
+      if (draft?.status !== "published") return { draftId: null };
+      await store.deleteDraft(draft.id);
+      return { draftId: draft.id };
     },
     async getSettings() {
       const saved = read<Partial<UserSettings>>(KEYS.settings, {});

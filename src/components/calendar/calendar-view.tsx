@@ -129,7 +129,7 @@ export function CalendarView() {
             Ready to schedule <span className="font-normal text-muted-foreground">· drag onto a day, or tap to pick a time</span>
           </h2>
           <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-2 sm:mx-0 sm:px-0">
-            {tray.map((d, i) => (
+            {tray.map((d) => (
               <li key={d.id} className="shrink-0">
                 <button
                   type="button"
@@ -142,7 +142,6 @@ export function CalendarView() {
                   onDragEnd={() => setDragOver(null)}
                   onClick={() => setTarget({ draft: d, day: selected })}
                   className="flex w-56 cursor-grab flex-col gap-1 rounded-[16px] bg-card p-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-black/5 transition-[translate,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing dark:ring-white/10"
-                  style={{ rotate: `${i % 2 ? 0.8 : -0.8}deg` }}
                 >
                   <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                     <span className="size-1.5 rounded-full bg-[#8b7cf6]" /> Written

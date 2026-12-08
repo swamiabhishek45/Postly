@@ -228,7 +228,7 @@ export function SettingsForm() {
           name="defaults.weeklyGoal"
           render={({ field }) => (
             <div role="radiogroup" aria-label="Posts per week" className="flex flex-wrap gap-2">
-              {[1, 2, 3, 4, 5, 7].map((n, i) => (
+              {[1, 2, 3, 4, 5, 7].map((n) => (
                 <button
                   key={n}
                   type="button"
@@ -239,7 +239,6 @@ export function SettingsForm() {
                     "flex size-14 flex-col items-center justify-center rounded-[16px] text-lg font-semibold tabular-nums transition-[transform,background-color,color] duration-300 ease-[var(--ease-pop)]",
                     field.value === n ? "scale-105 bg-[#378fe9] text-white shadow-md" : "bg-muted/70 text-foreground/70 hover:bg-muted",
                   )}
-                  style={field.value === n ? { rotate: `${i % 2 ? 5 : -5}deg` } : undefined}
                 >
                   {n}
                   <span className="text-[9px] font-medium opacity-70">/ week</span>

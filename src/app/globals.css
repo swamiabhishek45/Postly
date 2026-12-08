@@ -507,6 +507,68 @@
   }
 }
 
+/* Once the user has switched pages, the page transition below handles arrivals. */
+[data-navigated] .app-enter {
+  animation: none;
+}
+
+/*
+ * Switching tabs: the old page fades out quickly, the new one slides in from the
+ * direction of the tab (below for tabs lower in the sidebar, above for higher)
+ * and fades up. The sidebar and headers sit outside, so they stay put.
+ */
+::view-transition {
+  pointer-events: none; /* clicks during the transition reach the live page */
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--page-offset, 0);
+  }
+}
+
+::view-transition-old(.nav-down),
+::view-transition-old(.nav-up),
+::view-transition-old(.page-fade) {
+  animation: page-out 120ms var(--ease-out) both;
+}
+::view-transition-new(.nav-down),
+::view-transition-new(.nav-up),
+::view-transition-new(.page-fade) {
+  animation: page-in 260ms var(--ease-out) 60ms both;
+}
+::view-transition-new(.nav-down) {
+  --page-offset: 14px;
+}
+::view-transition-new(.nav-up) {
+  --page-offset: -14px;
+}
+/* The page area's size changes between pages; snap it rather than stretching the snapshots. */
+::view-transition-group(.nav-down),
+::view-transition-group(.nav-up),
+::view-transition-group(.page-fade) {
+  animation-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
 /* A sticker that tilts and lifts a little under a real mouse. */
 @media (hover: hover) and (pointer: fine) {
   .group:hover .sticker-wiggle {

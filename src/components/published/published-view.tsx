@@ -2,11 +2,23 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, Copy, ExternalLink, FileText, Send } from "lucide-react";
+import { Check, Copy, ExternalLink, FileText, Send, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { usePublished } from "@/components/providers/app-provider";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useApp, usePublished } from "@/components/providers/app-provider";
+import { errorMessage } from "@/lib/api/client";
 import { Panel } from "@/components/shared/panel";
 import { PageContainer } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -20,7 +32,7 @@ function StatusBadge({ status }: { status: PublishedPost["status"] }) {
   return <Badge className="bg-destructive/10 text-destructive hover:bg-destructive/10">Failed</Badge>;
 }
 
-function PostRow({ post }: { post: PublishedPost }) {
+function PostRow({ post, onDelete }: { post: PublishedPost; onDelete: (post: PublishedPost) => void }) {
   const [expanded, setExpanded] = useState(false);
   const { copied, copy } = useClipboard();
 
@@ -51,6 +63,9 @@ function PostRow({ post }: { post: PublishedPost }) {
               </a>
             </Button>
           ) : null}
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" onClick={() => onDelete(post)} aria-label="Delete post">
+            <Trash2 />
+          </Button>
         </div>
       </div>
       {post.error ? <p className="text-xs break-words text-destructive">{post.error}</p> : null}
@@ -68,6 +83,23 @@ function PostRow({ post }: { post: PublishedPost }) {
 
 export function PublishedView() {
   const { published, ready } = usePublished();
+  const { store } = useApp();
+  const [pendingDelete, setPendingDelete] = useState<PublishedPost | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await store.deletePublished(pendingDelete.id);
+      toast.success("Post deleted from Postly");
+      setPendingDelete(null);
+    } catch (error) {
+      toast.error(errorMessage(error, "Couldn't delete that post."));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <PageContainer>
@@ -87,11 +119,37 @@ export function PublishedView() {
         <Panel className="app-enter">
           <ul className="divide-y">
             {published.map((post) => (
-              <PostRow key={post.id} post={post} />
+              <PostRow key={post.id} post={post} onDelete={setPendingDelete} />
             ))}
           </ul>
         </Panel>
       )}
+
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && !deleting && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this post from Postly?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete?.status === "published"
+                ? "It's removed from your history here, along with its draft. It stays on LinkedIn; delete it there if you want it gone. This can't be undone."
+                : "It's removed from your history here. This can't be undone."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                void confirmDelete();
+              }}
+            >
+              {deleting ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContainer>
   );
 }

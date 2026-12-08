@@ -78,6 +78,10 @@ function fakeBase(drafts: Draft[]): DataStore & { calls: string[] } {
       return [];
     },
     async addPublished() {},
+    async deletePublished(id) {
+      calls.push(`deletePublished:${id}`);
+      return { draftId: "a" };
+    },
     async getSettings() {
       return DEFAULT_SETTINGS;
     },
@@ -174,5 +178,45 @@ describe("sync engine", () => {
     });
     expect(engine.getSnapshot().drafts?.[0]?.status).toBe("published");
     expect(engine.getSnapshot().published).toHaveLength(1);
+  });
+
+  it("deletes a publish record together with its published draft", async () => {
+    const { engine, base } = seeded([draft("a"), draft("b")]);
+    await engine.store.addPublished({
+      id: "p1",
+      draftId: "a",
+      linkedinPostId: null,
+      postUrl: null,
+      content: "x",
+      status: "published",
+      error: null,
+      publishedAt: "2026-12-01T09:00:00.000Z",
+    });
+    const pending = engine.store.deletePublished("p1");
+    expect(engine.getSnapshot().published).toHaveLength(0);
+    expect(engine.getSnapshot().drafts?.map((d) => d.id)).toEqual(["b"]);
+    await pending;
+    expect(base.calls).toContain("deletePublished:p1");
+  });
+
+  it("restores the record and draft when the delete fails", async () => {
+    const base = fakeBase([draft("a")]);
+    base.deletePublished = async () => {
+      throw new ApiError(500, "DATABASE_ERROR", "down");
+    };
+    const { engine } = seeded([draft("a")], base);
+    await engine.store.addPublished({
+      id: "p1",
+      draftId: "a",
+      linkedinPostId: null,
+      postUrl: null,
+      content: "x",
+      status: "published",
+      error: null,
+      publishedAt: "2026-12-01T09:00:00.000Z",
+    });
+    await expect(engine.store.deletePublished("p1")).rejects.toThrow("down");
+    expect(engine.getSnapshot().published).toHaveLength(1);
+    expect(engine.getSnapshot().drafts?.map((d) => d.id)).toEqual(["a"]);
   });
 });

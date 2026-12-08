@@ -394,25 +394,31 @@ function CarouselEditor({ draftId }: { draftId: string }) {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
             <section aria-label="Preview" className="flex min-w-0 flex-col gap-4">
               <div className="rounded-xl bg-muted/50 p-3 sm:p-6">
-                <div ref={previewRef} className="mx-auto w-full max-w-[520px]">
-                  {previewWidth > 0 ? (
-                    <div className="overflow-hidden rounded-lg shadow-lg ring-1 ring-black/5">
-                      <ScaledSlide width={previewWidth} slide={current} index={selected} total={total} design={carousel.design} avatarSrc={avatarSrc} />
-                    </div>
-                  ) : (
-                    <div className="aspect-[4/5]" />
-                  )}
-                </div>
-                <div className="mx-auto mt-3 flex max-w-[520px] items-center justify-between">
-                  <Button variant="ghost" size="icon-sm" onClick={() => setSelected((i) => Math.max(0, i - 1))} disabled={selected === 0} aria-label="Previous slide">
+                {/* Previous and next sit on either side of the slide. */}
+                <div className="mx-auto flex max-w-[620px] items-center gap-2 sm:gap-4">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0 rounded-full"
+                    onClick={() => setSelected((i) => Math.max(0, i - 1))}
+                    disabled={selected === 0}
+                    aria-label="Previous slide"
+                  >
                     <ChevronLeft />
                   </Button>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    Slide {selected + 1} of {total}
-                  </span>
+                  <div ref={previewRef} className="min-w-0 flex-1">
+                    {previewWidth > 0 ? (
+                      <div className="overflow-hidden rounded-lg shadow-lg ring-1 ring-black/5">
+                        <ScaledSlide width={previewWidth} slide={current} index={selected} total={total} design={carousel.design} avatarSrc={avatarSrc} />
+                      </div>
+                    ) : (
+                      <div className="aspect-[4/5]" />
+                    )}
+                  </div>
                   <Button
-                    variant="ghost"
-                    size="icon-sm"
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0 rounded-full"
                     onClick={() => setSelected((i) => Math.min(total - 1, i + 1))}
                     disabled={selected >= total - 1}
                     aria-label="Next slide"
@@ -420,6 +426,9 @@ function CarouselEditor({ draftId }: { draftId: string }) {
                     <ChevronRight />
                   </Button>
                 </div>
+                <p className="mt-3 text-center text-xs text-muted-foreground tabular-nums">
+                  Slide {selected + 1} of {total}
+                </p>
               </div>
 
               <ol className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" aria-label="Slides">
