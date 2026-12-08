@@ -96,20 +96,15 @@ const FAQ = [
   },
 ];
 
-function AuthActions({ compact = false }: { compact?: boolean }) {
+function AuthActions() {
   return (
     <Suspense fallback={<div className="h-11 w-32" />}>
       <Show
         when="signed-in"
         fallback={
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" className={cn("rounded-full hover:bg-black/5", compact && "hidden sm:inline-flex")} asChild>
-              <Link href="/sign-in">Sign in</Link>
-            </Button>
-            <Link href="/sign-in" className="btn-raised">
-              Get started <ArrowUpRight />
-            </Link>
-          </div>
+          <Link href="/sign-in" className="btn-raised">
+            Get started <ArrowUpRight />
+          </Link>
         }
       >
         <Link href="/dashboard" className="btn-raised">
@@ -196,7 +191,7 @@ export function Landing() {
           </div>
           <div className="flex items-center gap-1.5 sm:gap-3">
             <GitHubStarLink />
-            <AuthActions compact />
+            <AuthActions />
           </div>
         </div>
       </header>
