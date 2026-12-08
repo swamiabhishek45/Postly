@@ -6,7 +6,7 @@ import { useForm, type FieldErrors } from "react-hook-form";
 import { useUser } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { ArrowLeft, AtSign, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, Loader2, RefreshCw, Save, Send, X } from "lucide-react";
+import { ArrowLeft, AtSign, CalendarClock, Check, CircleAlert, GalleryHorizontalEnd, ImagePlus, Loader2, RefreshCw, Save, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ImageUploader } from "@/components/forms/image-uploader";
+import { MAX_IMAGES } from "@/lib/validations/draft";
 import { useApp } from "@/components/providers/app-provider";
 import { PostForm } from "@/components/forms/post-form";
 import { VariationTabs } from "@/components/editor/variation-tabs";
@@ -86,6 +89,7 @@ export function CreateStudio() {
   const [view, setView] = useState<View>("details");
   const [template, setTemplate] = useState<PostTemplate | undefined>(undefined);
   const [images, setImages] = useState<EventImage[]>([]);
+  const [photosOpen, setPhotosOpen] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<DraftStatus>("draft");
   const [centralMessage, setCentralMessage] = useState("");
@@ -702,7 +706,7 @@ export function CreateStudio() {
                     refineDisabled={!config.ai.configured || current.content.trim().length < 20}
                   />
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <Button
                       variant="outline"
                       className="w-full"
@@ -720,6 +724,9 @@ export function CreateStudio() {
                     </Button>
                     <Button variant="outline" className="w-full" onClick={requestGenerate} disabled={!config.ai.configured || refining !== null}>
                       <RefreshCw /> Regenerate all
+                    </Button>
+                    <Button variant="outline" className="w-full" onClick={() => setPhotosOpen(true)}>
+                      <ImagePlus /> {images.length ? `Photos · ${images.length}` : "Add photos"}
                     </Button>
                   </div>
                 </>
@@ -740,6 +747,26 @@ export function CreateStudio() {
           </div>
         </div>
       )}
+
+      {/* The same photos as the Details step: they show in the preview and post with it. */}
+      <Dialog open={photosOpen} onOpenChange={setPhotosOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Photos</DialogTitle>
+            <DialogDescription>Shown in the preview and posted with your post on LinkedIn. Up to {MAX_IMAGES}.</DialogDescription>
+          </DialogHeader>
+          <ImageUploader
+            value={images}
+            onChange={(next) => {
+              setImages(next);
+              markDirty();
+            }}
+          />
+          <DialogFooter>
+            <Button onClick={() => setPhotosOpen(false)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={confirmRegenerate} onOpenChange={setConfirmRegenerate}>
         <AlertDialogContent>

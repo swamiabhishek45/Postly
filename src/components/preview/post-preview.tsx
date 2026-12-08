@@ -81,20 +81,12 @@ const PHONE_DISPLAY_WIDTH = 350;
 function PhoneFrame({
   children,
   width,
-  grow = false,
 }: {
   children: React.ReactNode;
   /** A fixed drawn width; otherwise it fits its container. */
   width?: number;
-  /**
-   * Make the screen as tall as its content instead of scrolling inside it. A scroll area inside the
-   * page traps a finger on a phone (the page stops scrolling once the finger lands on the preview).
-   */
-  grow?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [contentHeight, setContentHeight] = useState(0);
   const [fittedScale, setScale] = useState(PHONE_DISPLAY_WIDTH / PHONE_WIDTH);
   const scale = width ? width / PHONE_WIDTH : fittedScale;
 
@@ -109,19 +101,7 @@ function PhoneFrame({
     return () => observer.disconnect();
   }, [width]);
 
-  // Layout sizes ignore the scale transform, so this is the content's height in phone points.
-  useLayoutEffect(() => {
-    const content = contentRef.current;
-    if (!content || !grow) return;
-    const measure = () => setContentHeight(content.offsetHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [grow]);
-
-  const { screenRadius, bezel, statusBarHeight, island, homeIndicator, screenWidth } = IPHONE_17;
-  const screenHeight = grow ? Math.max(IPHONE_17.screenHeight, statusBarHeight + APP_BAR_HEIGHT + contentHeight) : IPHONE_17.screenHeight;
+  const { screenRadius, bezel, statusBarHeight, island, homeIndicator, screenWidth, screenHeight } = IPHONE_17;
   const phoneHeight = screenHeight + bezel * 2;
 
   return (
@@ -164,16 +144,13 @@ function PhoneFrame({
               <div style={{ height: APP_BAR_HEIGHT }} className="flex shrink-0 items-center gap-4 border-b border-(--li-border) bg-(--li-card) px-4 text-[17px] font-semibold">
                 <ArrowLeft className="size-6" aria-hidden /> Post
               </div>
-              <div
-                className={cn(
-                  "min-h-0 flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-                  grow ? "overflow-hidden" : "overflow-y-auto overscroll-contain",
-                )}
-              >
-                <div ref={contentRef}>
-                  {children}
-                  <div style={{ height: 34 }} aria-hidden />
-                </div>
+              {/*
+                The screen is a real phone's height and the post scrolls inside it. Scrolling hands over to
+                the page at the top and bottom (no overscroll-contain), so a finger on the preview never gets stuck.
+              */}
+              <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {children}
+                <div style={{ height: 34 }} aria-hidden />
               </div>
               {/* Home indicator */}
               <span
@@ -242,7 +219,7 @@ export function PostPreview({
       <div className={cn(mode === "dark" ? "li-dark" : "li-light", "bg-muted/30 p-3 sm:p-4")}>
         {device === "mobile" ? (
           <div className="py-2">
-            <PhoneFrame grow>
+            <PhoneFrame>
               <LinkedInPreview {...post} device="mobile" flush />
               <FeedSkeleton />
             </PhoneFrame>
