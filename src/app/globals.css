@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@clerk/ui/themes/shadcn.css";
+@import "../lib/ui-generation/ui-generation.css";
 
 /* .theme-light keeps a subtree (the landing page) light even when the app is dark. */
 @custom-variant dark (&:is(.dark *):not(.theme-light, .theme-light *));
@@ -541,4 +542,26 @@
     0 1px 1px rgb(0 0 0 / 0.45), 0 2px 4px -2px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.07),
     inset 0 -1px 2px rgb(0 0 0 / 0.35);
   --key-sunk-soft: inset 0 1px 3px rgb(0 0 0 / 0.55);
+}
+
+/*
+ * transitions.dev UI generation overlay. The app picks its theme with `.dark`
+ * on <html> (not the OS setting the runtime's CSS reads), so pin both here.
+ * Corner handles fill with the card colour.
+ */
+:root:not(.dark) {
+  --gen-line: #9a9a9a;
+  --gen-strong: #6c6c6c;
+  --gen-ink: rgba(13, 13, 13, 0.32);
+  --gen-surface: var(--card);
+  --gen-text: #0d0d0d;
+  --gen-muted: #8b8b8b;
+}
+:root.dark {
+  --gen-line: #6f6f6f;
+  --gen-strong: #a3a3a3;
+  --gen-ink: rgba(245, 245, 245, 0.3);
+  --gen-surface: var(--card);
+  --gen-text: #f2f2f2;
+  --gen-muted: #8f8f8f;
 }
