@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Logo, LogoMark } from "@/components/layout/logo";
 import { ScaledSlide } from "@/components/carousel/slide";
+import { BorderBeam } from "@/components/marketing/border-beam";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { FolderShowcase } from "@/components/marketing/folder-showcase";
 import { GravityBox } from "@/components/marketing/gravity-box";
@@ -213,12 +214,18 @@ export function Landing() {
         {/* Hero */}
         <RevealGroup as="section" className="relative overflow-hidden px-4 pt-16 pb-10 sm:px-6 sm:pt-24 sm:pb-14">
           <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <p
+            <BorderBeam
+              size="md"
+              colorVariant="colorful"
+              theme="light"
+              strength={0.7}
               style={onLoad(0, 0, 0)}
-              className="reveal-on-load mb-6 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground"
+              className="reveal-on-load mb-6 rounded-full"
             >
-              <ShieldCheck className="size-3.5 text-success" /> Only what you actually did. Nothing invented.
-            </p>
+              <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+                <ShieldCheck className="size-3.5 text-success" /> Only what you actually did. Nothing invented.
+              </p>
+            </BorderBeam>
             <HeroHeadline />
             <p style={onLoad(300, 10)} className="reveal-on-load mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">
               Describe the meetup, the hackathon, the talk. Get three drafts in your voice, turn the best one into a carousel, and post or

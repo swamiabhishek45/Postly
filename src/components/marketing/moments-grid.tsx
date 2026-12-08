@@ -25,7 +25,7 @@ const MOMENT_ROWS = [
   ["Mentoring", "Career fairs", "Product launches", "Panels", "Code reviews", "AMAs"],
 ];
 
-/** Upcoming posts for the scheduling card; the list streams upward on hover. */
+/** Upcoming posts for the scheduling card; the list streams upward. */
 const SCHEDULED = [
   { name: "Kabir Shah", color: "#10b981", title: "Hackathon recap", meta: "Tomorrow · 9:00 AM · 3 photos" },
   { name: "Meera Iyer", color: "#ec4899", title: "DevFest takeaways", meta: "Fri · 6:30 PM · Carousel" },
@@ -37,7 +37,7 @@ const ROW_OFFSETS = ["pl-0", "pl-10", "pl-2", "pl-8", "pl-4", "pl-12"];
 /** Slightly different speeds per row, so the cloud doesn't move in lockstep. */
 const ROW_DURATIONS = [26, 22, 28, 24, 30, 25];
 
-/** The draft's lines, in the order they rewrite on hover. */
+/** The draft's lines, in the order they rewrite. */
 const DRAFT_SECTIONS: { label: string; bars: [string, number][] }[] = [
   { label: "Hook", bars: [["w-1/2 bg-amber-300", 2]] },
   { label: "Story", bars: [["w-4/5 bg-neutral-200", 3], ["w-3/5 bg-rose-300", 4]] },
@@ -66,13 +66,13 @@ function CardText({ title, body, tone }: { title: string; body: string; tone: st
 
 export function MomentsGrid() {
   return (
-    // Each card is a hover group; the effects live in globals.css (mouse only, never with reduced motion).
+    // Card animations live in globals.css; they loop on their own (never with reduced motion).
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-6 lg:gap-6">
           {/* Drafts */}
           <Card delay={280} className="bg-gradient-to-b from-[#fde3ef] to-[#f9bcd9] lg:col-span-2">
             <CardText tone="text-[#5b1840]" title="Drafts that sound like you" body="Three variations from your own notes, in your voice. Nothing invented, ever." />
             <div aria-hidden className="relative mx-auto mt-8 w-full max-w-[250px] flex-1">
-              {/* On hover: the back sheet fans out, the front lifts, and the lines rewrite themselves top to bottom. */}
+              {/* On a loop: the back sheet fans out, the front lifts, and the lines rewrite themselves top to bottom. */}
               <div className="hover-fan absolute inset-x-6 top-3 h-56 rotate-[-6deg] rounded-2xl bg-white/60 shadow-sm" />
               <div className="hover-lift relative h-56 rounded-2xl bg-white p-5 shadow-lg">
                 <span className="hover-write block h-2.5 w-2/3 rounded-full bg-neutral-200" style={writeDelay(0)} />
@@ -125,7 +125,7 @@ export function MomentsGrid() {
           <Card delay={400} className="bg-gradient-to-b from-[#dff1ff] to-[#a9dbfb] lg:col-span-2">
             <CardText tone="text-[#0f3550]" title="One-click scheduling" body="Pick a time and it posts itself, even with the app closed." />
             <div aria-hidden className="mt-6 flex flex-col gap-1">
-              {/* Two rows show at a time; on hover the list streams upward and loops (it's drawn twice). */}
+              {/* Two rows show at a time; the list streams upward and loops (it's drawn twice). */}
               <div className="h-[142px] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_8%,black_88%,transparent)]">
                 <div className="hover-ticker">
                   {[...SCHEDULED, ...SCHEDULED].map((row, i) => (
@@ -159,7 +159,7 @@ export function MomentsGrid() {
               aria-hidden
               className="-mr-7 mt-7 flex min-w-0 flex-1 flex-col gap-2.5 overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_40px,black_75%,transparent)] lg:mt-0 lg:mr-0 lg:pl-10"
             >
-              {/* Each row loops on hover, alternating left and right; its chips are drawn twice so the loop is seamless. */}
+              {/* Each row loops, alternating left and right; its chips are drawn twice so the loop is seamless. */}
               {MOMENT_ROWS.map((row, i) => (
                 <div key={i} className={cn("flex", ROW_OFFSETS[i])}>
                   <div

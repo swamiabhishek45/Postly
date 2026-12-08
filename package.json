@@ -17,6 +17,7 @@
     "@hookform/resolvers": "^7.0.9",
     "@supabase/supabase-js": "^2.119.2",
     "ai": "^7.0.181",
+    "border-beam": "^1.4.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
