@@ -303,10 +303,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Logo />
             </Link>
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" aria-label="Search" onClick={openCommand}>
-                <Search />
-              </Button>
-              <AccountButton />
               <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
                 <Menu />
               </Button>
