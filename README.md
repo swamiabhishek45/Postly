@@ -1,4 +1,14 @@
-# Postly
+<p align="center">
+  <img src="docs/banner.svg" alt="Postly: LinkedIn posts from what you actually did" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white">
+  <img alt="Clerk" src="https://img.shields.io/badge/Clerk-6C47FF?logo=clerk&logoColor=white">
+</p>
 
 An AI writing studio that turns real experiences (meetups, hackathons, conferences, launches, learnings) into authentic LinkedIn posts. You describe what happened; it writes three genuinely different variations in your voice. You edit and preview them, save them as drafts, and publish to LinkedIn after an explicit confirmation.
 
