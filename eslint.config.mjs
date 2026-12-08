@@ -20,8 +20,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Vendored transitions.dev runtime, kept as shipped.
-    "src/lib/ui-generation/**",
   ]),
 ]);
 

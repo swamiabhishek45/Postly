@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, Shuffle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -33,35 +33,6 @@ export function useCaptureMoment() {
 }
 
 /**
- * Plays the transitions.dev "agent is generating this" drawing over the element
- * each time it mounts: a dotted wireframe traced from the box itself, then
- * the real UI behind a scan line. Reduced motion gets a plain fade (the runtime
- * handles that).
- */
-function useGenerateOnMount(enabled: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!enabled || !el) return;
-    // Hide it before the first paint; the runtime takes over once fonts are in (it measures text lines).
-    el.style.visibility = "hidden";
-    let cancelled = false;
-    let run: { cancel: () => void } | null = null;
-    void Promise.all([import("@/lib/ui-generation/ui-generation.js"), document.fonts.ready]).then(([{ generate }]) => {
-      if (cancelled) return; // Strict Mode's throwaway first mount lands here
-      run = generate(el, { variant: "ui", mode: "skeleton", duration: 2400 });
-      el.style.visibility = "";
-    });
-    return () => {
-      cancelled = true;
-      run?.cancel();
-      el.style.visibility = "";
-    };
-  }, [enabled]);
-  return ref;
-}
-
-/**
  * The "what happened?" box: type a moment in a sentence or two and save it.
  * Used as the Home hero and inside the capture sheet.
  */
@@ -69,17 +40,13 @@ export function CaptureBox({
   autoFocus,
   onSaved,
   size = "lg",
-  generate = false,
   className,
 }: {
   autoFocus?: boolean;
   onSaved?: () => void;
   size?: "lg" | "md";
-  /** Draw the box in like an agent generating it, on every mount. */
-  generate?: boolean;
   className?: string;
 }) {
-  const generateRef = useGenerateOnMount(generate);
   const capture = useCaptureMoment();
   const [text, setText] = useState("");
   const [prompt, setPrompt] = useState(0);
@@ -102,7 +69,6 @@ export function CaptureBox({
 
   return (
     <div
-      ref={generateRef}
       className={cn(
         "group/capture rounded-[24px] bg-muted/70 p-2 ring-1 ring-black/5 transition-shadow focus-within:ring-foreground/15 dark:ring-white/10",
         className,

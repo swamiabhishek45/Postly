@@ -54,8 +54,7 @@ export function Dashboard() {
         <div className="flex min-w-0 flex-col gap-8">
           {/* On phones the week comes first; on wide screens it sits at the top of the side column. */}
           <div className="lg:hidden">{now ? <WeekPanel now={now} /> : <div className="h-72" aria-hidden />}</div>
-          {/* No app-enter here: the generation runtime owns its opacity, and a CSS animation would override that. */}
-          <CaptureBox generate />
+          <CaptureBox className="app-enter" />
 
           {cold.length ? (
             <section aria-labelledby="cold" className="app-enter" style={{ "--delay": "60ms" } as React.CSSProperties}>
